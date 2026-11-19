@@ -24,5 +24,16 @@
 {{ a.html | safe }}
       </div>
 {% endfor %}
+      <nav class="modul modulkarte" aria-label="Landkarte des Moduls {{ modul.titel }}">
+        <div class="modul-kopf"><h2>Im Modul: {{ modul.titel }}</h2></div>
+        <ol class="themenliste">
+{% for t in modul.themen %}          <li>
+            <span class="schritt-badge{% if t.status != 'verfuegbar' %} leise{% endif %}" aria-hidden="true">{{ loop.index }}</span>
+            <div class="thema-text">
+              {% if t.id == thema_slug %}<span aria-current="page"><strong>{{ t.titel }}</strong> (diese Seite)</span>{% elif t.status == 'verfuegbar' %}<a href="/de/{{ modul.id }}/{{ t.id }}/">{{ t.titel }}</a>{% else %}<span class="thema-aus">{{ t.titel }}</span>{% endif %}
+            </div>
+          </li>
+{% endfor %}        </ol>
+      </nav>
       <p class="meta">Fehler gefunden? Schreib an die Kontaktadresse im <a href="/de/impressum/">Impressum</a> und nenne das Thema und den Schritt.</p>
 {% endblock %}

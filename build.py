@@ -115,8 +115,9 @@ def baue(ziel):
     kopiere(WURZEL / "vendor/fonts/LICENSE-source-code-pro", ziel / "static/licenses/SourceCodePro-OFL.txt")
     for f in (WURZEL / "static/js").glob("*.js"):
         kopiere(f, ziel / "static/js" / f.name)
-    for f in (WURZEL / "static/img").glob("*.png"):
-        kopiere(f, ziel / "static/img" / f.name)
+    for f in sorted((WURZEL / "static/img").iterdir()):
+        if f.suffix in (".png", ".svg"):
+            kopiere(f, ziel / "static/img" / f.name)
 
     # --- Inhalte laden ---
     artefakte = lade_artefakte()
@@ -155,9 +156,10 @@ def baue(ziel):
         widget_url = f"/artefakte/{a['modul']}/{a['thema']}/widget.js"
         kopiere(a["_ordner"] / "widget.js", ziel / widget_url.lstrip("/"))
         seite(url.lstrip("/") + "index.html", "thema.html", titel=a["titel"]["de"], mit_formeln=True,
-              thema_id=a["id"], thema_titel=a["titel"]["de"], url_de=url, nav="module",
+              thema_id=a["id"], thema_slug=a["thema"], thema_titel=a["titel"]["de"], url_de=url, nav="module",
               pfad=a["pfad"], lernziele=a["lernziele"]["de"], modulbezug=a["modulbezug"]["de"],
               version=a["version"], abschnitte=abs_, widget_url=widget_url,
+              modul=next(m for m in module if m["id"] == a["modul"]),
               beschreibung=a["kurzbeschreibung"]["de"])
 
     schreibe(ziel / "index.html",
@@ -171,7 +173,11 @@ def baue(ziel):
         "name": "Sinelo", "short_name": "Sinelo", "lang": "de", "start_url": "/de/", "scope": "/",
         "display": "standalone", "background_color": farben["page"], "theme_color": farben["brand"],
         "description": "Ruhige Lernplattform für Elektrotechnik-Grundlagen",
-        "icons": [{"src": "/static/img/sinelo-logo-gruen.png", "sizes": "384x256", "type": "image/png"}],
+        "icons": [
+            {"src": "/static/img/sinelo-symbol-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+            {"src": "/static/img/sinelo-symbol-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
+            {"src": "/static/img/sinelo-symbol.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"},
+        ],
     }
     schreibe(ziel / "manifest.webmanifest", json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
     schreibe(ziel / "_headers",

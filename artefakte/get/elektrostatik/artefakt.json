@@ -1,0 +1,58 @@
+{
+  "id": "get-elektrostatik",
+  "modul": "get",
+  "thema": "elektrostatik",
+  "typ": [
+    "erklaerseite",
+    "simulation",
+    "rechenuebung",
+    "kurzfragen"
+  ],
+  "titel": {
+    "de": "Elektrostatik: Felder, Kondensatoren, Kapazität"
+  },
+  "pfad": [
+    "GET",
+    "Elektrostatik"
+  ],
+  "kurzbeschreibung": {
+    "de": "Coulomb-Gesetz, Feldüberlagerung, Plattenkondensator, geschichtete Dielektrika und Kondensatornetze."
+  },
+  "lernziele": {
+    "de": [
+      "Du kannst die Felder mehrerer Punktladungen komponentenweise überlagern.",
+      "Du kannst Kapazitäten bei Längs- und Querschichtung bestimmen.",
+      "Du kannst Kondensatoren in Reihe und parallel zusammenfassen und die Spannungen aufteilen."
+    ]
+  },
+  "modulbezug": {
+    "de": "Orientierung: Grundlagen der Elektrotechnik, elektrostatisches Feld."
+  },
+  "aufwand_min": 45,
+  "sprachen": [
+    "de"
+  ],
+  "version": "0.1.0",
+  "aenderungsvermerk": {
+    "0.1.0": "Erste Fassung, Methoden aus einer privaten Lernvorlage übernommen, Aufgaben und Zahlen neu."
+  },
+  "council": {
+    "status": "nicht geprueft",
+    "hinweis": "Stufe 2 (pruefung.py) lokal grün; Stufe 1 (Playwright), Gutachter und Freigabe stehen aus."
+  },
+  "originalitaet": "ungeprüft",
+  "originalitaet_notiz": "Die Vorlage („Kapitel 2“) hat fünf nummerierte Übungen 2.1 bis 2.5 (Coulomb mit festen Lagen und 3-4-5-Dreieck, zwei Kugeln, Flüssigkeit im Kondensator, Kondensatornetz mit acht Kondensatoren, Vielschichtkondensator) mit Teilaufgaben a) bis d). Das wirkt wie ein TU-Übungsblatt. Übernommen sind nur Methoden (Fachwissen) und das Prinzip Füllstandskondensator (Lehrbuchbeispiel); alle Aufgaben, Lagen und Zahlen sind neu. Einschätzung der Vorlage: vermutlich nah an TU-Übung; dieser Seite: eigen, Originalitäts-Gutachter steht aus.",
+  "aufgabe": {
+    "Q1_nC": 4.0,
+    "Q2_nC": -2.0,
+    "P": [
+      0.05,
+      0.12
+    ],
+    "Q2_pos": [
+      0.1,
+      0.0
+    ],
+    "q3_nC": -5.0
+  }
+}

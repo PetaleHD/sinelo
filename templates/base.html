@@ -8,7 +8,9 @@
 <meta name="description" content="{{ beschreibung }}">
 <meta name="theme-color" content="{{ farben.brand }}">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" type="image/png" href="/static/img/sinelo-logo-gruen.png">
+<link rel="icon" type="image/svg+xml" href="/static/img/sinelo-symbol.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="/static/img/sinelo-symbol-192.png">
+<link rel="apple-touch-icon" href="/static/img/sinelo-symbol-192.png">
 <link rel="stylesheet" href="/static/css/fonts.css">
 <link rel="stylesheet" href="/static/css/tokens.css">
 {% if mit_formeln %}<link rel="stylesheet" href="/static/vendor/katex/katex.min.css">
@@ -23,7 +25,7 @@
 <a class="sprunglink" href="#inhalt">Zum Inhalt springen</a>
 <header class="kopf">
   <div class="kopf-innen">
-    <a class="kopf-logo" href="/{{ lang }}/"><img src="/static/img/sinelo-logo-kopf.png" width="108" height="36" alt="Sinelo, zur Startseite"></a>
+    <a class="kopf-logo" href="/{{ lang }}/"><img src="/static/img/sinelo-logo.svg" width="108" height="36" alt="Sinelo, zur Startseite"></a>
     <nav class="kopf-nav" aria-label="Hauptnavigation">
       <a href="/de/module/"{% if nav == 'module' %} aria-current="page"{% endif %}>Module</a>
       {% if seitenleiste %}<a href="#lernplan">Mein Lernplan</a>{% endif %}
