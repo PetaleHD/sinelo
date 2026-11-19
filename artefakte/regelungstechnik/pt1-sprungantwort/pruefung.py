@@ -10,7 +10,7 @@ wird unabhängig nachgerechnet, nicht nur das Endergebnis:
   4. y(T)              = K*u0*(1 - 1/e)
   5. 95-%-Zeit         t95 = -T*ln(0.05)
 Außerdem: Tabelle der Prozentwerte, Tangente, Kurzfragen, Einheiten und
-Übereinstimmung mit den Zahlen in widget.js und inhalt.de.md.
+Übereinstimmung mit den Zahlen in widget.js, inhalt.de.md, aufgaben.json und kurzfragen.json.
 Aufruf: python3 pruefung.py   (Exit-Code 0 = alles grün)
 """
 import json
@@ -20,6 +20,11 @@ import sys
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
+sys.path.insert(0, str(HIER.parents[2]))   # Projektwurzel: artefakt_daten.py
+import artefakt_daten  # noqa: E402
+
+# Sollwerte der Antwortfelder aus aufgaben.json, in der Reihenfolge der Seite
+ANTWORTEN = [w["richtig"] for a in artefakt_daten.lade(HIER)["aufgaben"]["aufgaben"] for w in a["antworten"]]
 fehler = []
 
 
@@ -125,11 +130,13 @@ pruefe("widget.js enthält den DATEN-Block", m is not None)
 if m:
     w = json.loads(m.group(1))
     pruefe("widget.js: K, T, u0 wie artefakt.json", (w["K"], w["T"], w["u0"]) == (K, T, U0))
-    pruefe("widget.js: Antwort y(T) stimmt", nahe(w["antwort_yT"], yT, rel=1e-6))
-    pruefe("widget.js: Antwort t95 stimmt", nahe(w["antwort_t95"], t95, rel=1e-6))
+pruefe("aufgaben.json: Sollwert y(T) stimmt", nahe(ANTWORTEN[0], yT, rel=1e-4))
+pruefe("aufgaben.json: Sollwert t95 stimmt", nahe(ANTWORTEN[1], t95, rel=1e-4))
 
 # ---------- Abgleich mit inhalt.de.md (Zahlen in der Lösung und im Antwortfeld) ----------
-text = (HIER / "inhalt.de.md").read_text(encoding="utf-8")
+# Text der Seite wie gebaut: inhalt.de.md mit eingesetzten Aufgaben und Kurzfragen
+text = artefakt_daten.seitentext(HIER)
+pruefe("aufgaben.json: 2 Antwortfelder", len(ANTWORTEN) == 2)
 pruefe("inhalt.de.md: richtig-Wert y(T)", re.search(r'richtig="%s"' % re.escape(f"{yT:.4f}"), text) is not None)
 pruefe("inhalt.de.md: richtig-Wert t95", re.search(r'richtig="%s"' % re.escape(f"{t95:.4f}"), text) is not None)
 pruefe("inhalt.de.md: 3,16 V genannt", "3{,}16" in text)

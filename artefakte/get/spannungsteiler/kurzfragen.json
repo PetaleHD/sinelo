@@ -1,0 +1,70 @@
+{
+  "fragen": [
+    {
+      "frage": "Wie viele Zweige liegen in der beschriebenen Schaltung zwischen den Knoten 1 und 0, also parallel zur Quelle?",
+      "optionen": [
+        "Zwei",
+        "Drei",
+        "Vier",
+        "Einer"
+      ],
+      "richtig": 1,
+      "erklaerung": "R₁, R₃ und die Reihenschaltung R₂ + R₄. Das sind drei Zweige."
+    },
+    {
+      "frage": "Warum haben R₁ und R₃ bei einer idealen Quelle keinen Einfluss auf U₂?",
+      "optionen": [
+        "Weil durch sie kein Strom fließt.",
+        "Weil die Quelle die Spannung U₁₀ festlegt, egal wie viel Strom sie liefern muss.",
+        "Weil sie in Reihe mit R₄ liegen.",
+        "Weil R₁ und R₃ nur Spannungsteiler sind."
+      ],
+      "richtig": 1,
+      "erklaerung": "Durch R₁ und R₃ fließt durchaus Strom. Sie vergrößern nur den Quellenstrom. Die Spannung am Zweig R₂–R₄ bleibt U_q."
+    },
+    {
+      "frage": "Was zeigt ein Voltmeter mit R_M gegen null an, das parallel zu R₄ liegt?",
+      "optionen": [
+        "Die ideale Spannung U₂.",
+        "Die Quellenspannung U_q.",
+        "Etwa null, weil es R₄ kurzschließt.",
+        "Es zeigt etwas Unbestimmtes an."
+      ],
+      "richtig": 2,
+      "erklaerung": "Ein sehr kleiner Innenwiderstand schließt R₄ kurz. Knoten 2 liegt dann auf dem Potential von Knoten 0. Die Messung zerstört genau die Größe, die gemessen werden soll."
+    },
+    {
+      "frage": "Ein reales Voltmeter liegt parallel zu R₄. Zeigt es einen größeren oder kleineren Wert als den idealen?",
+      "optionen": [
+        "Einen größeren, weil mehr Strom fließt.",
+        "Einen kleineren, weil R₄ ∥ R_M kleiner als R₄ ist.",
+        "Denselben Wert, weil die Quelle ideal ist.",
+        "Das hängt nur von R₁ ab."
+      ],
+      "richtig": 1,
+      "erklaerung": "Der Widerstand zwischen 2 und 0 sinkt, der untere Teil des Teilers bekommt weniger Spannung. Auch bei idealer Quelle verfälscht das Voltmeter das Ergebnis."
+    },
+    {
+      "frage": "Ein Messkreis hat an den Klemmen 2 und 0 den Innenwiderstand R₂₀ = 2 kΩ. Welcher Voltmeter-Innenwiderstand ergibt höchstens etwa 1 % Fehler?",
+      "optionen": [
+        "R_M ≥ 2 kΩ",
+        "R_M ≥ 20 kΩ",
+        "R_M ≥ 200 kΩ",
+        "R_M ≥ 2 MΩ ist zwingend nötig"
+      ],
+      "richtig": 2,
+      "erklaerung": "Der Fehler ist R₂₀ / (R₂₀ + R_M). Bei R_M = 100 · R₂₀ = 200 kΩ sind das 0,99 %."
+    },
+    {
+      "frage": "Was ist der Unterschied zwischen einem Potential und einer Spannung?",
+      "optionen": [
+        "Es gibt keinen Unterschied.",
+        "Ein Potential gehört zu einem Knoten (gegen einen Bezugsknoten), eine Spannung ist die Differenz zweier Potentiale.",
+        "Ein Potential gehört zu einem Zweig, eine Spannung zu einem Knoten.",
+        "Ein Potential ist immer positiv."
+      ],
+      "richtig": 1,
+      "erklaerung": "Zum Beispiel U₁₀ = φ₁ − φ₀. Über einem Zweig fällt eine Spannung ab, ein Potential hat nur ein Knoten."
+    }
+  ]
+}

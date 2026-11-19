@@ -9,10 +9,7 @@
     "Q2_nC": -2.0,
     "P": [0.05, 0.12],
     "Q2_pos": [0.1, 0.0],
-    "q3_nC": -5.0,
-    "antwort_E": 1571.6452630735698,
-    "antwort_F_uN": 7.858226315367849,
-    "antwort_phi": 138.2700275732488
+    "q3_nC": -5.0
   };
   /* DATEN-ENDE */
 
@@ -99,24 +96,9 @@
     });
   }
 
-  /* Auswertung der Kurzfragen: wie viele richtig, jede Frage zählt einmal (letzte Antwort) */
-  function kurzfragenZaehlen() {
-    var wurzel = document.querySelector('[data-kurzfragen]');
-    if (!wurzel) { return; }
-    var ausgabe = wurzel.querySelector('[data-kurzfragen-ergebnis]');
-    var stand = {};
-    wurzel.addEventListener('beantwortet', function (e) {
-      stand[e.detail.nr] = e.detail.richtig;
-      var gesamt = wurzel.querySelectorAll('lp-kurzfrage').length;
-      var beantwortet = Object.keys(stand).length;
-      var richtig = Object.keys(stand).filter(function (k) { return stand[k]; }).length;
-      ausgabe.textContent = richtig + ' von ' + gesamt + ' richtig (' + beantwortet + ' beantwortet).';
-    });
-  }
 
   function start() {
     aufbauen();
-    kurzfragenZaehlen();
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start);

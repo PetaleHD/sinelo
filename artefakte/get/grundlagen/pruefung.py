@@ -7,7 +7,7 @@ nur gegen sich selbst. Geprüft werden:
   1. Messwerk: U_M, Vorwiderstand, Nebenwiderstand, Gerätewiderstand
   2. Reale Quelle: Kennlinien beider Modelle, Quellenumwandlung, Leistungsmaximum bei R_L = R_i
   3. Belasteter Spannungsteiler: Formel gegen Knotenpotential
-  4. Kurzfragen, Zahlen in widget.js und inhalt.de.md, Startwerte der Regler
+  4. Kurzfragen, Zahlen in widget.js, inhalt.de.md, aufgaben.json und kurzfragen.json, Startwerte der Regler
 Aufruf: python3 pruefung.py   (Exit-Code 0 = alles grün)
 """
 import json
@@ -17,6 +17,11 @@ import sys
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
+sys.path.insert(0, str(HIER.parents[2]))   # Projektwurzel: artefakt_daten.py
+import artefakt_daten  # noqa: E402
+
+# Sollwerte der Antwortfelder aus aufgaben.json, in der Reihenfolge der Seite
+ANTWORTEN = [w["richtig"] for a in artefakt_daten.lade(HIER)["aufgaben"]["aufgaben"] for w in a["antworten"]]
 fehler = []
 
 
@@ -122,11 +127,13 @@ pruefe("widget.js enthält den DATEN-Block", m is not None)
 if m:
     w = json.loads(m.group(1))
     pruefe("widget.js: Messwerk-Daten wie in der Aufgabe", (w["Ri_messwerk"], w["IM"], w["Umax"], w["Imax"]) == (Ri_M, IM, UMAX, IMAX))
-    pruefe("widget.js: Antwort R_vor stimmt", nahe(w["antwort_Rvor_kOhm"], Rvor / 1e3, rel=1e-9))
-    pruefe("widget.js: Antwort R_sh stimmt", nahe(w["antwort_Rsh"], Rsh, rel=1e-9))
+pruefe("aufgaben.json: Sollwert R_vor stimmt", nahe(ANTWORTEN[0], Rvor / 1e3, rel=1e-4))
+pruefe("aufgaben.json: Sollwert R_sh stimmt", nahe(ANTWORTEN[1], Rsh, rel=1e-4))
 
 # ---------- Abgleich mit inhalt.de.md ----------
-text = (HIER / "inhalt.de.md").read_text(encoding="utf-8")
+# Text der Seite wie gebaut: inhalt.de.md mit eingesetzten Aufgaben und Kurzfragen
+text = artefakt_daten.seitentext(HIER)
+pruefe("aufgaben.json: 2 Antwortfelder", len(ANTWORTEN) == 2)
 pruefe("inhalt.de.md: richtig-Wert R_vor", 'richtig="298.5"' in text)
 pruefe("inhalt.de.md: richtig-Wert R_sh", re.search(r'richtig="%s"' % re.escape(f"{Rsh:.6f}"), text) is not None)
 for s in ("298{,}5", "0{,}15\\,\\mathrm{V}", "0{,}1500", "0,9999 A"):

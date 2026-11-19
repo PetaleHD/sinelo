@@ -1,8 +1,8 @@
 {% extends 'base.html' %}
 {% block skripte %}<script defer src="/static/vendor/katex/katex.min.js"></script>
-{% for s in ['lp-formel', 'lp-plot', 'lp-schritt', 'lp-regler', 'lp-eingabe', 'lp-kurzfrage', 'lp-schaltbild'] %}<script defer src="/static/js/{{ s }}.js"></script>
-{% endfor %}<script defer src="{{ widget_url }}"></script>
-<script defer src="/static/js/tabs.js"></script>
+{% for s in ['lp-formel', 'lp-plot', 'lp-schritt', 'lp-regler', 'lp-eingabe', 'lp-kurzfrage', 'lp-schaltbild', 'kurzfragen'] %}<script defer src="/static/js/{{ s }}.js"></script>
+{% endfor %}{% if widget_url %}<script defer src="{{ widget_url }}"></script>
+{% endif %}<script defer src="/static/js/tabs.js"></script>
 {% endblock %}
 {% block reiter %}
 <div class="reiterleiste"><div class="reiter-innen">
@@ -17,8 +17,9 @@
         <h1>{{ titel }}</h1>
       </div>
       <p class="lernziel">Lernziele: {{ lernziele | join(' ') }} {{ modulbezug }}</p>
-      <p class="status-hinweis"><span class="tag">Entwurf</span> Version {{ version }}, noch nicht im Council geprüft. Die Nachrechnung der Zahlen ist lokal bestanden, Gutachter und Freigabe stehen aus.</p>
-{% for a in abschnitte %}
+{% if status == 'im council' %}      <p class="status-hinweis"><span class="tag">Im Council</span> Version {{ version }}, wird gerade im Council geprüft. Gutachter und Freigabe stehen aus.</p>
+{% elif status != 'freigegeben' %}      <p class="status-hinweis"><span class="tag">Entwurf</span> Version {{ version }}, noch nicht im Council geprüft. Die Nachrechnung der Zahlen ist lokal bestanden, Gutachter und Freigabe stehen aus.</p>
+{% endif %}{% for a in abschnitte %}
       <div class="tafel" id="{{ a.id }}">
         <h2 class="nur-leser">{{ a.titel }}</h2>
 {{ a.html | safe }}

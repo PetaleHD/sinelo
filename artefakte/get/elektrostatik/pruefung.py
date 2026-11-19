@@ -7,7 +7,7 @@ Reines Python (kein NumPy/SymPy auf dem Pi). Geprüft werden:
      (negativer Gradient, Differenzenquotient).
   2. Füllstandskondensator: Längsschichtung gegen die Rechnung über Q/U aus D, Grenzfälle
   3. Kapazitiver Teiler und Reihen-/Parallelschaltung, Kurzfragen
-  4. Zahlen in widget.js und inhalt.de.md, Startwerte der Regler
+  4. Zahlen in widget.js, inhalt.de.md, aufgaben.json und kurzfragen.json, Startwerte der Regler
 Aufruf: python3 pruefung.py   (Exit-Code 0 = alles grün)
 """
 import json
@@ -17,6 +17,11 @@ import sys
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
+sys.path.insert(0, str(HIER.parents[2]))   # Projektwurzel: artefakt_daten.py
+import artefakt_daten  # noqa: E402
+
+# Sollwerte der Antwortfelder aus aufgaben.json, in der Reihenfolge der Seite
+ANTWORTEN = [w["richtig"] for a in artefakt_daten.lade(HIER)["aufgaben"]["aufgaben"] for w in a["antworten"]]
 fehler = []
 
 
@@ -144,14 +149,16 @@ pruefe("widget.js enthält den DATEN-Block", m is not None)
 if m:
     w = json.loads(m.group(1))
     pruefe("widget.js: Aufgabenwerte wie artefakt.json", all(w[x] == A[x] for x in A))
-    pruefe("widget.js: Antwort E", nahe(w["antwort_E"], E, rel=1e-9))
-    pruefe("widget.js: Antwort F", nahe(w["antwort_F_uN"], F * 1e6, rel=1e-9))
-    pruefe("widget.js: Antwort phi", nahe(w["antwort_phi"], phi, rel=1e-9))
+pruefe("aufgaben.json: Sollwert E", nahe(ANTWORTEN[0], E, rel=1e-4))
+pruefe("aufgaben.json: Sollwert F", nahe(ANTWORTEN[1], F * 1e6, rel=1e-4))
+pruefe("aufgaben.json: Sollwert phi", nahe(ANTWORTEN[2], phi, rel=1e-4))
 pruefe("widget.js: Feldkonstante wie hier", f"{E0:.10e}".startswith("8.8541878128e-12") and "8.8541878128e-12" in widget)
 pruefe("widget.js: Füllstandsgeometrie 4 cm, 10 cm, 1 mm, 10 V", "A_BREITE = 0.04, B_HOEHE = 0.10, D_ABSTAND = 0.001, U_FUELL = 10" in widget)
 
 # ---------- Abgleich mit inhalt.de.md ----------
-text = (HIER / "inhalt.de.md").read_text(encoding="utf-8")
+# Text der Seite wie gebaut: inhalt.de.md mit eingesetzten Aufgaben und Kurzfragen
+text = artefakt_daten.seitentext(HIER)
+pruefe("aufgaben.json: 3 Antwortfelder", len(ANTWORTEN) == 3)
 for wert in ("1571.645", "7.8582", "138.27"):
     pruefe(f"inhalt.de.md: richtig-Wert {wert}", f'richtig="{wert}"' in text)
 for s in ("1571{,}6", "7{,}858", "138{,}3", "2127", "1064", "818{,}2", "1963{,}6", "409{,}1", "-981{,}8", "1227{,}2", "981{,}8", "38{,}7"):

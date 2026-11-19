@@ -9,10 +9,7 @@
     "R1": 100.0,
     "U2": 6.0,
     "R2": 200.0,
-    "R3": 300.0,
-    "antwort_U3": 8.181818181818182,
-    "antwort_P2_mW": -65.45454545454545,
-    "antwort_Rmax": 66.66666666666667
+    "R3": 300.0
   };
   /* DATEN-ENDE */
 
@@ -112,24 +109,9 @@
     });
   }
 
-  /* Auswertung der Kurzfragen: wie viele richtig, jede Frage zählt einmal (letzte Antwort) */
-  function kurzfragenZaehlen() {
-    var wurzel = document.querySelector('[data-kurzfragen]');
-    if (!wurzel) { return; }
-    var ausgabe = wurzel.querySelector('[data-kurzfragen-ergebnis]');
-    var stand = {};
-    wurzel.addEventListener('beantwortet', function (e) {
-      stand[e.detail.nr] = e.detail.richtig;
-      var gesamt = wurzel.querySelectorAll('lp-kurzfrage').length;
-      var beantwortet = Object.keys(stand).length;
-      var richtig = Object.keys(stand).filter(function (k) { return stand[k]; }).length;
-      ausgabe.textContent = richtig + ' von ' + gesamt + ' richtig (' + beantwortet + ' beantwortet).';
-    });
-  }
 
   function start() {
     aufbauen();
-    kurzfragenZaehlen();
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start);

@@ -1,0 +1,70 @@
+{
+  "fragen": [
+    {
+      "frage": "Der Abstand zwischen zwei Punktladungen wird verdoppelt. Was passiert mit dem Betrag der Coulomb-Kraft?",
+      "optionen": [
+        "Er halbiert sich.",
+        "Er sinkt auf ein Viertel.",
+        "Er verdoppelt sich.",
+        "Er bleibt gleich."
+      ],
+      "richtig": 1,
+      "erklaerung": "Die Kraft ist proportional zu 1/r². Doppelter Abstand heißt 1/4 der Kraft."
+    },
+    {
+      "frage": "In welche Richtung zeigt das Feld einer negativen Punktladung?",
+      "optionen": [
+        "Von der Ladung weg.",
+        "Zur Ladung hin.",
+        "Tangential um die Ladung herum.",
+        "Es hat keine Richtung."
+      ],
+      "richtig": 1,
+      "erklaerung": "Die Feldrichtung ist die Richtung der Kraft auf eine positive Probeladung. Die wird von einer negativen Ladung angezogen."
+    },
+    {
+      "frage": "Die Felder zweier Ladungen in P haben die Beträge 3 V/m und 4 V/m und stehen senkrecht aufeinander. Wie groß ist das resultierende Feld?",
+      "optionen": [
+        "1 V/m",
+        "3,5 V/m",
+        "5 V/m",
+        "7 V/m"
+      ],
+      "richtig": 2,
+      "erklaerung": "Stehen die Felder senkrecht aufeinander, gilt Pythagoras: √(3² + 4²) = 5. Die Beträge addiert man nur, wenn die Felder in dieselbe Richtung zeigen."
+    },
+    {
+      "frage": "Ein Plattenkondensator wird mit einer Flüssigkeit (ε_r = 3) gefüllt, die zur Hälfte der Plattenfläche zwischen den Platten steht (Längsschichtung). Um welchen Faktor wächst die Kapazität gegenüber Luft?",
+      "optionen": [
+        "1,5",
+        "2",
+        "3",
+        "6"
+      ],
+      "richtig": 1,
+      "erklaerung": "Die Kapazität ist C = C_L · (0,5 · 3 + 0,5 · 1) = 2 C_L. Beide Hälften liegen parallel, die Kapazitäten addieren sich."
+    },
+    {
+      "frage": "Zwei Kondensatoren mit C₁ = 3 µF und C₂ = 6 µF liegen in Reihe. Wie groß ist die Gesamtkapazität?",
+      "optionen": [
+        "9 µF",
+        "4,5 µF",
+        "2 µF",
+        "18 µF"
+      ],
+      "richtig": 2,
+      "erklaerung": "1/C = 1/3 µF⁻¹ + 1/6 µF⁻¹ = 1/2 µF⁻¹, also C = 2 µF. In Reihe ist die Gesamtkapazität immer kleiner als die kleinste Einzelkapazität."
+    },
+    {
+      "frage": "Dieselben Kondensatoren (3 µF und 6 µF) liegen in Reihe an 18 V und sind anfangs ungeladen. Welche Spannung liegt an dem 3-µF-Kondensator?",
+      "optionen": [
+        "6 V",
+        "9 V",
+        "12 V",
+        "18 V"
+      ],
+      "richtig": 2,
+      "erklaerung": "Beide tragen dieselbe Ladung Q = 2 µF · 18 V = 36 µC. U₁ = Q / C₁ = 36 µC / 3 µF = 12 V. Der kleinere Kondensator bekommt die größere Spannung."
+    }
+  ]
+}

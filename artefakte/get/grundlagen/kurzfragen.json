@@ -1,0 +1,70 @@
+{
+  "fragen": [
+    {
+      "frage": "Im Erzeugerzählpfeilsystem ist $P = U \\cdot I$ an einer Spannungsquelle negativ. Was bedeutet das?",
+      "optionen": [
+        "Die Quelle ist defekt.",
+        "Die Quelle nimmt Leistung auf, sie wird zum Beispiel geladen.",
+        "Die Quelle gibt Leistung ab.",
+        "Der Strom ist null."
+      ],
+      "richtig": 1,
+      "erklaerung": "Im EZS bedeutet ein positives P Abgabe. Ein negatives P heißt Aufnahme, etwa bei einem Akku, der geladen wird."
+    },
+    {
+      "frage": "Warum liegt der Innenwiderstand einer realen Spannungsquelle in Reihe?",
+      "optionen": [
+        "Weil die Quelle eine Spannung von null hat.",
+        "Weil der ganze Laststrom hindurch muss und dort Spannung abfällt.",
+        "Weil er an der Klemmenspannung liegt.",
+        "Weil sonst die Leerlaufspannung sinkt."
+      ],
+      "richtig": 1,
+      "erklaerung": "Das Modell U = U_q − R_i · I beschreibt, dass die Klemmenspannung mit dem Strom sinkt. Das passt nur zu einem Widerstand, den der gesamte Strom durchfließt."
+    },
+    {
+      "frage": "Eine reale Stromquelle mit I_q = 2 A und R_i = 5 Ω soll als Spannungsquelle modelliert werden. Welche Werte gelten?",
+      "optionen": [
+        "U_q = 0,4 V, R_i = 5 Ω in Reihe",
+        "U_q = 10 V, R_i = 5 Ω in Reihe",
+        "U_q = 10 V, R_i = 5 Ω parallel",
+        "U_q = 2,5 V, R_i = 0,2 Ω in Reihe"
+      ],
+      "richtig": 1,
+      "erklaerung": "U_q = I_q · R_i = 10 V, der Innenwiderstand bleibt gleich und wandert von parallel nach in Reihe."
+    },
+    {
+      "frage": "Wie wird ein Voltmeter angeschlossen, und welchen Innenwiderstand sollte es idealerweise haben?",
+      "optionen": [
+        "In Reihe, möglichst klein.",
+        "In Reihe, möglichst groß.",
+        "Parallel, möglichst klein.",
+        "Parallel, möglichst groß."
+      ],
+      "richtig": 3,
+      "erklaerung": "Das Voltmeter misst zwischen zwei Punkten. Es soll dabei möglichst keinen Strom abzweigen, also einen sehr großen Innenwiderstand haben."
+    },
+    {
+      "frage": "Zwei Widerstände R₁ = 1 kΩ und R₂ = 3 kΩ liegen parallel an einem Strom I. Welchen Anteil von I führt R₁?",
+      "optionen": [
+        "25 %",
+        "33 %",
+        "67 %",
+        "75 %"
+      ],
+      "richtig": 3,
+      "erklaerung": "Stromteiler: I₁ = I · R₂ / (R₁ + R₂) = I · 3 / 4. Der kleinere Widerstand führt den größeren Strom."
+    },
+    {
+      "frage": "Bei welchem Lastwiderstand gibt eine reale Quelle mit festem Innenwiderstand die größte Leistung ab, und wie groß ist dann der Wirkungsgrad?",
+      "optionen": [
+        "R_L = 0, Wirkungsgrad 0 %",
+        "R_L sehr groß, Wirkungsgrad 100 %",
+        "R_L = R_i, Wirkungsgrad 50 %",
+        "R_L = 2 R_i, Wirkungsgrad 67 %"
+      ],
+      "richtig": 2,
+      "erklaerung": "Die Leistung an der Last wird bei R_L = R_i maximal. Dann fällt an R_i genauso viel Leistung ab wie an der Last, der Wirkungsgrad ist 50 %."
+    }
+  ]
+}

@@ -15,7 +15,7 @@ from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 
-import mini_md
+import artefakt_daten
 from tools import tokens_css
 
 WURZEL = Path(__file__).resolve().parent
@@ -84,9 +84,58 @@ def lade_artefakte():
     return artefakte
 
 
-def abschnitt_id(titel):
-    return (titel.lower().replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss")
-            .replace(" ", "-"))
+abschnitt_id = artefakt_daten.abschnitt_id
+BILD_ENDUNGEN = (".png", ".jpg", ".webp", ".svg")
+
+
+def lade_module():
+    return json.loads((WURZEL / "inhalt/module.json").read_text(encoding="utf-8"))["module"]
+
+
+def umgebung():
+    return Environment(loader=FileSystemLoader(WURZEL / "templates"), autoescape=select_autoescape(["html"]),
+                       undefined=StrictUndefined)
+
+
+def basisdaten(module):
+    tokens = json.loads((WURZEL / "tokens.json").read_text(encoding="utf-8"))
+    farben = {t["name"]: t["value"] for t in tokens["color"]["tokens"]}
+    return {"csp": CSP, "farben": farben, "versionen": VERSIONEN, "module": module, "lang": "de",
+            "nav": "", "seitenleiste": True, "mit_formeln": False, "thema_id": "", "thema_titel": "",
+            "url_de": "/de/", "url_en": "/en/", "beschreibung": "Sinelo: ruhige Lernplattform für Elektrotechnik-Grundlagen."}
+
+
+def thema_seite(env, basis, a, module, teile=None, csp=None):
+    """HTML einer Themenseite. a: artefakt.json (mit _ordner); teile: optional inhalt/aufgaben/kurzfragen
+    statt der Dateien (Vorschau im Editor); csp: optional abweichende CSP (Vorschau)."""
+    d = artefakt_daten.lade(a["_ordner"]) if teile is None else teile
+    abs_ = artefakt_daten.abschnitte_html(d["inhalt"], d["aufgaben"], d["kurzfragen"])
+    url = f"/de/{a['modul']}/{a['thema']}/"
+    widget_url = (f"/artefakte/{a['modul']}/{a['thema']}/widget.js"
+                  if (a["_ordner"] / "widget.js").is_file() else "")
+    daten = dict(basis)
+    daten.update(titel=a["titel"]["de"], mit_formeln=True,
+                 thema_id=a["id"], thema_slug=a["thema"], thema_titel=a["titel"]["de"], url_de=url, nav="module",
+                 pfad=a["pfad"], lernziele=a["lernziele"]["de"], modulbezug=a["modulbezug"]["de"],
+                 version=a["version"], abschnitte=abs_, widget_url=widget_url,
+                 status=a.get("council", {}).get("status", "nicht geprueft"),
+                 modul=next(m for m in module if m["id"] == a["modul"]),
+                 beschreibung=a["kurzbeschreibung"]["de"])
+    if csp:
+        daten["csp"] = csp
+    return env.get_template("thema.html").render(**daten)
+
+
+def module_mit_aufwand(module, artefakte):
+    """Ergänzt in der Modulliste den Aufwand der verfügbaren Themen; prüft, dass es die Artefakte gibt."""
+    verfuegbar = {(a["modul"], a["thema"]): a for a in artefakte}
+    for m in module:
+        for t in m["themen"]:
+            a = verfuegbar.get((m["id"], t["id"]))
+            if t["status"] == "verfuegbar":
+                assert a, f"Thema {m['id']}/{t['id']} ist als verfügbar markiert, aber ohne Artefakt"
+                t["aufwand_min"] = a["aufwand_min"]
+    return module
 
 
 def baue(ziel):
@@ -96,8 +145,10 @@ def baue(ziel):
         shutil.rmtree(ziel)
     ziel.mkdir(parents=True)
 
+    module = lade_module()
+    basis = basisdaten(module)
+    farben = basis["farben"]
     tokens = json.loads((WURZEL / "tokens.json").read_text(encoding="utf-8"))
-    farben = {t["name"]: t["value"] for t in tokens["color"]["tokens"]}
 
     # --- Stil, Schriften, KaTeX, Skripte, Bilder ---
     schreibe(ziel / "static/css/tokens.css", tokens_css.erzeuge(tokens))
@@ -118,23 +169,18 @@ def baue(ziel):
     for f in sorted((WURZEL / "static/img").iterdir()):
         if f.suffix in (".png", ".svg"):
             kopiere(f, ziel / "static/img" / f.name)
+    # hochgeladene Bilder aus dem Editor (nur geprüfte Formate, flach im Ordner)
+    uploads = WURZEL / "static/img/uploads"
+    if uploads.is_dir():
+        for f in sorted(uploads.iterdir()):
+            if f.is_file() and f.suffix in BILD_ENDUNGEN:
+                kopiere(f, ziel / "static/img/uploads" / f.name)
 
     # --- Inhalte laden ---
     artefakte = lade_artefakte()
-    module = json.loads((WURZEL / "inhalt/module.json").read_text(encoding="utf-8"))["module"]
-    verfuegbar = {(a["modul"], a["thema"]): a for a in artefakte}
-    for m in module:
-        for t in m["themen"]:
-            a = verfuegbar.get((m["id"], t["id"]))
-            if t["status"] == "verfuegbar":
-                assert a, f"Thema {m['id']}/{t['id']} ist als verfügbar markiert, aber ohne Artefakt"
-                t["aufwand_min"] = a["aufwand_min"]
+    module_mit_aufwand(module, artefakte)
 
-    env = Environment(loader=FileSystemLoader(WURZEL / "templates"), autoescape=select_autoescape(["html"]),
-                      undefined=StrictUndefined)
-    basis = {"csp": CSP, "farben": farben, "versionen": VERSIONEN, "module": module, "lang": "de",
-             "nav": "", "seitenleiste": True, "mit_formeln": False, "thema_id": "", "thema_titel": "",
-             "url_de": "/de/", "url_en": "/en/", "beschreibung": "Sinelo: ruhige Lernplattform für Elektrotechnik-Grundlagen."}
+    env = umgebung()
 
     def seite(ausgabe, vorlage, **kw):
         daten = dict(basis)
@@ -150,17 +196,10 @@ def baue(ziel):
           beschreibung="Sinelo: calm learning platform for electrical engineering fundamentals. English version coming soon.")
 
     for a in artefakte:
-        text = (a["_ordner"] / "inhalt.de.md").read_text(encoding="utf-8")
-        abs_ = [{"id": abschnitt_id(t), "titel": t, "html": mini_md.render(md)} for t, md in mini_md.abschnitte(text)]
-        url = f"/de/{a['modul']}/{a['thema']}/"
-        widget_url = f"/artefakte/{a['modul']}/{a['thema']}/widget.js"
-        kopiere(a["_ordner"] / "widget.js", ziel / widget_url.lstrip("/"))
-        seite(url.lstrip("/") + "index.html", "thema.html", titel=a["titel"]["de"], mit_formeln=True,
-              thema_id=a["id"], thema_slug=a["thema"], thema_titel=a["titel"]["de"], url_de=url, nav="module",
-              pfad=a["pfad"], lernziele=a["lernziele"]["de"], modulbezug=a["modulbezug"]["de"],
-              version=a["version"], abschnitte=abs_, widget_url=widget_url,
-              modul=next(m for m in module if m["id"] == a["modul"]),
-              beschreibung=a["kurzbeschreibung"]["de"])
+        url = f"de/{a['modul']}/{a['thema']}/index.html"
+        if (a["_ordner"] / "widget.js").is_file():
+            kopiere(a["_ordner"] / "widget.js", ziel / f"artefakte/{a['modul']}/{a['thema']}/widget.js")
+        schreibe(ziel / url, thema_seite(env, basis, a, module))
 
     schreibe(ziel / "index.html",
              '<!doctype html><html lang="de"><head><meta charset="utf-8">'

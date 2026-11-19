@@ -149,7 +149,7 @@ def test_artefakt_pruefung_laeuft_gruen():
 def test_artefakt_format_vollstaendig():
     for a in ARTEFAKTE:
         ordner = a.parent
-        for datei in ("artefakt.json", "inhalt.de.md", "widget.js", "pruefung.py"):
+        for datei in ("artefakt.json", "inhalt.de.md", "aufgaben.json", "kurzfragen.json", "pruefung.py"):
             assert (ordner / datei).is_file(), f"{ordner.name}/{datei}"
         meta = json.loads(a.read_text(encoding="utf-8"))
         for feld in ("id", "modul", "thema", "lernziele", "sprachen", "version", "council"):
