@@ -1,0 +1,53 @@
+{
+  "id": "get-stroemungsfeld",
+  "modul": "get",
+  "thema": "stroemungsfeld",
+  "typ": [
+    "erklaerseite",
+    "simulation",
+    "rechenuebung",
+    "kurzfragen"
+  ],
+  "titel": {
+    "de": "Strömungsfeld: Stromdichte, Widerstand, Temperatur"
+  },
+  "pfad": [
+    "GET",
+    "Strömungsfeld"
+  ],
+  "kurzbeschreibung": {
+    "de": "Stromdichte und Feldstärke im Leiter, Widerstand aus Geometrie und Material, Schichten, Temperaturabhängigkeit und Erder."
+  },
+  "lernziele": {
+    "de": [
+      "Du kannst Stromdichte, Feldstärke und Widerstand eines Leiters aus Geometrie und Leitfähigkeit bestimmen.",
+      "Du kannst an Grenzflächen sagen, welche Größe stetig ist und welche springt.",
+      "Du kannst die Temperaturabhängigkeit eines Widerstands rechnen und umkehren."
+    ]
+  },
+  "modulbezug": {
+    "de": "Orientierung: Grundlagen der Elektrotechnik, stationäres Strömungsfeld."
+  },
+  "aufwand_min": 40,
+  "sprachen": [
+    "de"
+  ],
+  "version": "0.1.0",
+  "aenderungsvermerk": {
+    "0.1.0": "Erste Fassung, Methoden aus einer privaten Lernvorlage übernommen, Aufgaben und Zahlen neu."
+  },
+  "council": {
+    "status": "nicht geprueft",
+    "hinweis": "Stufe 2 (pruefung.py) lokal grün; Stufe 1 (Playwright), Gutachter und Freigabe stehen aus."
+  },
+  "originalitaet": "ungeprüft",
+  "originalitaet_notiz": "Die Vorlage („Kapitel 3“) hat vier nummerierte Übungen 3.1 bis 3.4 (versilberter Kupferdraht, Quaderleiter, Schrittspannung am Halbkugelerder, Zylinder mit ortsabhängigem Widerstand) mit Teilaufgaben a) bis e); die Aufgabenfolge samt Einzelwerten (z. B. Radius 0,6 mm, Schritt 0,75 m) wirkt wie ein TU-Übungsblatt. Übernommen sind nur Methoden (Fachwissen). Die Beispielaufgabe (Motorwicklung) und das Erder-Beispiel sind neu mit anderen Zahlen. Einschätzung der Vorlage: vermutlich nah an TU-Übung; dieser Seite: eigen, Originalitäts-Gutachter steht aus.",
+  "aufgabe": {
+    "R20": 2.4,
+    "R_heiss": 2.88,
+    "A_mm2": 0.5,
+    "kappa": 56.0,
+    "alpha": 0.0039,
+    "U": 12.0
+  }
+}

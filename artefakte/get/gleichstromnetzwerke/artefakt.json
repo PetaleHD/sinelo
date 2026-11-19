@@ -1,0 +1,52 @@
+{
+  "id": "get-gleichstromnetzwerke",
+  "modul": "get",
+  "thema": "gleichstromnetzwerke",
+  "typ": [
+    "erklaerseite",
+    "simulation",
+    "rechenuebung",
+    "kurzfragen"
+  ],
+  "titel": {
+    "de": "Gleichstromnetzwerke: Verfahren, Überlagerung, Anpassung"
+  },
+  "pfad": [
+    "GET",
+    "Gleichstromnetzwerke"
+  ],
+  "kurzbeschreibung": {
+    "de": "Knoten- und Maschenverfahren, Überlagerung, Ersatzquelle mit Leistungsanpassung, strom- und spannungsrichtige Messung."
+  },
+  "lernziele": {
+    "de": [
+      "Du kannst für ein Netz das passende Verfahren wählen und die Zahl der Gleichungen bestimmen.",
+      "Du kannst ein Netz mit zwei Quellen über Knotenpotential und Überlagerung berechnen.",
+      "Du kannst eine Ersatzquelle bilden und die Leistungsanpassung bestimmen."
+    ]
+  },
+  "modulbezug": {
+    "de": "Orientierung: Grundlagen der Elektrotechnik, Gleichstromnetzwerke."
+  },
+  "aufwand_min": 50,
+  "sprachen": [
+    "de"
+  ],
+  "version": "0.1.0",
+  "aenderungsvermerk": {
+    "0.1.0": "Erste Fassung, Methoden aus einer privaten Lernvorlage übernommen, Aufgaben und Zahlen neu."
+  },
+  "council": {
+    "status": "nicht geprueft",
+    "hinweis": "Stufe 2 (pruefung.py) lokal grün; Stufe 1 (Playwright), Gutachter und Freigabe stehen aus."
+  },
+  "originalitaet": "ungeprüft",
+  "originalitaet_notiz": "Die Vorlage („Kapitel 1“) hat acht nummerierte Übungen 1.1 bis 1.8 mit Teilaufgaben a) bis h), Wendungen wie „gesonderte Skizze“ und eine feste Schaltung je Übung. Das wirkt stark wie ein TU-Übungsblatt. Übernommen sind nur die Methoden (Fachwissen). Die Übungen selbst (Schaltungen, Werte, Teilaufgaben) sind NICHT übernommen, die Beispielaufgabe ist neu (Zwei-Quellen-Netz mit einem Knoten). Einschätzung der Vorlage: vermutlich nah an TU-Übung; Einschätzung dieser Seite: eigen, Originalitäts-Gutachter steht aus.",
+  "aufgabe": {
+    "U1": 12.0,
+    "R1": 100.0,
+    "U2": 6.0,
+    "R2": 200.0,
+    "R3": 300.0
+  }
+}

@@ -156,9 +156,10 @@ def baue(ziel):
         widget_url = f"/artefakte/{a['modul']}/{a['thema']}/widget.js"
         kopiere(a["_ordner"] / "widget.js", ziel / widget_url.lstrip("/"))
         seite(url.lstrip("/") + "index.html", "thema.html", titel=a["titel"]["de"], mit_formeln=True,
-              thema_id=a["id"], thema_titel=a["titel"]["de"], url_de=url, nav="module",
+              thema_id=a["id"], thema_slug=a["thema"], thema_titel=a["titel"]["de"], url_de=url, nav="module",
               pfad=a["pfad"], lernziele=a["lernziele"]["de"], modulbezug=a["modulbezug"]["de"],
               version=a["version"], abschnitte=abs_, widget_url=widget_url,
+              modul=next(m for m in module if m["id"] == a["modul"]),
               beschreibung=a["kurzbeschreibung"]["de"])
 
     schreibe(ziel / "index.html",

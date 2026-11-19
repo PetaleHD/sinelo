@@ -24,6 +24,7 @@ static/img/               Logo als SVG (sinelo-logo.svg für die Kopfleiste, sin
 vendor/                   KaTeX 0.16.11 und Schriften (Nunito Sans, Source Code Pro) lokal, mit Lizenzen
 inhalt/module.json        Modulübersicht (Landkarte)
 artefakte/<modul>/<thema>/  Artefakt-Format: artefakt.json, inhalt.de.md, widget.js, pruefung.py
+                          Module: regelungstechnik (1 Thema), get (5 Seiten, siehe „GET-Modul“)
 tests/                    pytest für Build, tokens.css, CSP-Tauglichkeit, Kontraste
 ```
 
@@ -71,6 +72,16 @@ Ordner `artefakte/<modul>/<thema>/` mit `artefakt.json`, `inhalt.de.md`, `widget
 das Thema in `inhalt/module.json` auf „verfuegbar“ setzen, `python3 build.py`. Im Markdown: `## Reitername` teilt in Reiter,
 `$…$` und `$$…$$` sind Formeln, Bausteine `<lp-…>` stehen als eigene Blöcke (durch Leerzeile getrennt).
 Artefakte nutzen nur Tokens (Test `test_keine_festen_farben_in_stil_und_skripten`).
+
+## GET-Modul
+
+Modul „GET – Grundlagen der Elektrotechnik“ steht in der Modulübersicht vor der Regelungstechnik. Fünf Seiten unter `artefakte/get/`:
+`grundlagen`, `gleichstromnetzwerke`, `elektrostatik`, `stroemungsfeld`, `spannungsteiler`. Jede Seite zeigt unten die Landkarte des Moduls
+(`templates/thema.html`). Die Seiten sind aus privaten Lernvorlagen (`~/sinelo-quellen/get`, nur gelesen) neu geschrieben: Methoden und Fachwissen
+sind übernommen, Aufgaben, Zahlen und Texte sind neu. Alle Seiten tragen `"originalitaet": "ungeprüft"` in `artefakt.json` (mit Notiz zur eigenen
+Einschätzung) und sind als Entwurf gekennzeichnet. Ihre `pruefung.py` rechnet jede Zahl auf einem zweiten Weg nach (Knotenpotential mit
+Gauß-Verfahren, numerische Integration, Abtastung), `python3 -m pytest -q` führt sie alle aus. Schaltbilder fehlen, solange `lp-schaltbild`
+nur ein Stub ist; die Schaltungen sind im Text beschrieben.
 
 ## Abweichungen vom Konzept (bewusst)
 

@@ -1,24 +1,70 @@
 {
   "module": [
     {
+      "id": "get",
+      "titel": "GET – Grundlagen der Elektrotechnik",
+      "kurz": "Zählpfeile, Quellen und Teiler, Gleichstromnetzwerke, Elektrostatik und das Strömungsfeld.",
+      "status": "verfuegbar",
+      "themen": [
+        {
+          "id": "grundlagen",
+          "titel": "Grundlagen: Zählpfeile, Quellen, Teiler, Messgeräte",
+          "status": "verfuegbar"
+        },
+        {
+          "id": "gleichstromnetzwerke",
+          "titel": "Kapitel 1: Gleichstromnetzwerke",
+          "status": "verfuegbar"
+        },
+        {
+          "id": "elektrostatik",
+          "titel": "Kapitel 2: Elektrostatik",
+          "status": "verfuegbar"
+        },
+        {
+          "id": "stroemungsfeld",
+          "titel": "Kapitel 3: Strömungsfeld",
+          "status": "verfuegbar"
+        },
+        {
+          "id": "spannungsteiler",
+          "titel": "Übung: Spannungsteiler mit realem Voltmeter und realer Quelle",
+          "status": "verfuegbar"
+        }
+      ]
+    },
+    {
       "id": "regelungstechnik",
       "titel": "Regelungstechnik",
       "kurz": "Wie Systeme auf Eingaben reagieren und wie man sie stabil regelt: von der Sprungantwort bis zum Bode-Diagramm.",
       "status": "verfuegbar",
       "themen": [
-        {"id": "pt1-sprungantwort", "titel": "PT1-Glied: Sprungantwort", "status": "verfuegbar"},
-        {"id": "laplace", "titel": "Laplace-Transformation anschaulich", "status": "in Vorbereitung"},
-        {"id": "pt2-schwingfall", "titel": "PT2-Glied: Schwingfall", "status": "in Vorbereitung"},
-        {"id": "bode", "titel": "Bode-Diagramm mit Reglern für Pole und Nullstellen", "status": "in Vorbereitung"},
-        {"id": "stabilitaet", "titel": "Stabilität im Regelkreis", "status": "in Vorbereitung"}
+        {
+          "id": "pt1-sprungantwort",
+          "titel": "PT1-Glied: Sprungantwort",
+          "status": "verfuegbar"
+        },
+        {
+          "id": "laplace",
+          "titel": "Laplace-Transformation anschaulich",
+          "status": "in Vorbereitung"
+        },
+        {
+          "id": "pt2-schwingfall",
+          "titel": "PT2-Glied: Schwingfall",
+          "status": "in Vorbereitung"
+        },
+        {
+          "id": "bode",
+          "titel": "Bode-Diagramm mit Reglern für Pole und Nullstellen",
+          "status": "in Vorbereitung"
+        },
+        {
+          "id": "stabilitaet",
+          "titel": "Stabilität im Regelkreis",
+          "status": "in Vorbereitung"
+        }
       ]
-    },
-    {
-      "id": "get",
-      "titel": "Grundlagen der Elektrotechnik",
-      "kurz": "Gleichstromnetzwerke, Maschen- und Knotenverfahren, Wechselstrom.",
-      "status": "in Vorbereitung",
-      "themen": []
     },
     {
       "id": "elektronik",

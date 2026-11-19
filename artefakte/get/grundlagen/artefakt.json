@@ -1,0 +1,51 @@
+{
+  "id": "get-grundlagen",
+  "modul": "get",
+  "thema": "grundlagen",
+  "typ": [
+    "erklaerseite",
+    "simulation",
+    "rechenuebung",
+    "kurzfragen"
+  ],
+  "titel": {
+    "de": "Grundlagen: Zählpfeile, Quellen, Teiler, Messgeräte"
+  },
+  "pfad": [
+    "GET",
+    "Grundlagen"
+  ],
+  "kurzbeschreibung": {
+    "de": "Zählpfeile, ideale und reale Quellen, Spannungs- und Stromteiler und der Einfluss von Messgeräten: das Werkzeug für alle weiteren GET-Seiten."
+  },
+  "lernziele": {
+    "de": [
+      "Du kannst Verbraucher- und Erzeugerzählpfeilsystem unterscheiden und das Vorzeichen von P deuten.",
+      "Du kannst reale Quellen umwandeln und die Leistung an einer Last bestimmen.",
+      "Du kannst Vorwiderstand und Nebenwiderstand für ein Messwerk berechnen."
+    ]
+  },
+  "modulbezug": {
+    "de": "Orientierung: Grundlagen der Elektrotechnik, Gleichstromlehre."
+  },
+  "aufwand_min": 40,
+  "sprachen": [
+    "de"
+  ],
+  "version": "0.1.0",
+  "aenderungsvermerk": {
+    "0.1.0": "Erste Fassung, aus einer privaten Lernvorlage übernommen und neu formuliert."
+  },
+  "council": {
+    "status": "nicht geprueft",
+    "hinweis": "Stufe 2 (pruefung.py) lokal grün; Stufe 1 (Playwright), Gutachter und Freigabe stehen aus."
+  },
+  "originalitaet": "ungeprüft",
+  "originalitaet_notiz": "Eigene Einschätzung: Fachwissen und Methoden (Zählpfeile, Quellen, Teiler, Messbereiche) sind frei; Text, Zahlenwerte und Beispiele neu. Der Aufbau der Vorlage nennt „Übungsblätter“ und „Übung 1.x“, diese Bezüge sind entfernt. Aufgabe (Messwerk 1,5 kΩ / 100 µA) ist eine übliche Lehrbuchaufgabe, kein erkennbarer Abgleich mit TU-Material. Einschätzung: eigen, Prüfung durch den Originalitäts-Gutachter steht aus.",
+  "aufgabe": {
+    "Ri_messwerk": 1500.0,
+    "IM": 0.0001,
+    "Umax": 30.0,
+    "Imax": 1.0
+  }
+}

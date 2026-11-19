@@ -134,21 +134,66 @@ def test_minimarkdown():
     assert "<div>roh</div>" in h
 
 
+ARTEFAKTE = sorted((WURZEL / "artefakte").glob("*/*/artefakt.json"))
+
+
 def test_artefakt_pruefung_laeuft_gruen():
-    p = WURZEL / "artefakte/regelungstechnik/pt1-sprungantwort/pruefung.py"
-    r = subprocess.run([sys.executable, "-I", str(p)], capture_output=True, text=True)
-    assert r.returncode == 0, r.stdout + r.stderr
-    assert "Alle Prüfungen bestanden" in r.stdout
+    assert len(ARTEFAKTE) >= 6
+    for a in ARTEFAKTE:
+        p = a.parent / "pruefung.py"
+        r = subprocess.run([sys.executable, "-I", str(p)], capture_output=True, text=True)
+        assert r.returncode == 0, p.parent.name + "\n" + r.stdout + r.stderr
+        assert "Alle Prüfungen bestanden" in r.stdout, p.parent.name
 
 
 def test_artefakt_format_vollstaendig():
-    ordner = WURZEL / "artefakte/regelungstechnik/pt1-sprungantwort"
-    for datei in ("artefakt.json", "inhalt.de.md", "widget.js", "pruefung.py"):
-        assert (ordner / datei).is_file(), datei
-    meta = json.loads((ordner / "artefakt.json").read_text(encoding="utf-8"))
-    for feld in ("id", "modul", "thema", "lernziele", "sprachen", "version", "council"):
-        assert feld in meta, feld
-    assert meta["council"]["status"] != "freigegeben"
+    for a in ARTEFAKTE:
+        ordner = a.parent
+        for datei in ("artefakt.json", "inhalt.de.md", "widget.js", "pruefung.py"):
+            assert (ordner / datei).is_file(), f"{ordner.name}/{datei}"
+        meta = json.loads(a.read_text(encoding="utf-8"))
+        for feld in ("id", "modul", "thema", "lernziele", "sprachen", "version", "council"):
+            assert feld in meta, f"{ordner.name}: {feld}"
+        assert meta["council"]["status"] != "freigegeben"
+        assert (ordner.parent.name, ordner.name) == (meta["modul"], meta["thema"])
+
+
+GET_THEMEN = ("grundlagen", "gleichstromnetzwerke", "elektrostatik", "stroemungsfeld", "spannungsteiler")
+
+
+def test_get_seiten_mit_landkarte_und_entwurfskennzeichnung(dist):
+    for thema in GET_THEMEN:
+        html = (dist / f"de/get/{thema}/index.html").read_text(encoding="utf-8")
+        assert "Entwurf" in html and "noch nicht im Council geprüft" in html, thema
+        assert 'class="modul modulkarte"' in html, thema
+        for andere in GET_THEMEN:                       # Landkarte verlinkt alle anderen Seiten des Moduls
+            if andere != thema:
+                assert f'href="/de/get/{andere}/"' in html, (thema, andere)
+        assert "(diese Seite)" in html
+        for tag in ("lp-formel", "lp-plot", "lp-schritt", "lp-regler", "lp-eingabe", "lp-kurzfrage"):
+            assert f"<{tag}" in html, (thema, tag)
+        for reiter in ("verstehen", "ausprobieren", "ueben", "kurzfragen"):
+            assert f'id="{reiter}"' in html, (thema, reiter)
+        assert "TU" not in re.sub(r"kein Angebot der TU Braunschweig.*?\.", "", html, flags=re.S).replace("TUV", ""), thema
+
+
+def test_get_modul_steht_vor_regelungstechnik(dist):
+    html = (dist / "de/module/index.html").read_text(encoding="utf-8")
+    assert html.index('id="modul-get"') < html.index('id="modul-regelungstechnik"')
+    for thema in GET_THEMEN:
+        assert f'href="/de/get/{thema}/"' in html
+
+
+def test_get_artefakte_originalitaet_ungeprueft_und_ohne_tu_bezug():
+    for a in ARTEFAKTE:
+        if a.parent.parent.name != "get":
+            continue
+        meta = json.loads(a.read_text(encoding="utf-8"))
+        assert meta["originalitaet"] == "ungeprüft", a.parent.name
+        assert meta["council"]["status"] == "nicht geprueft"
+        text = (a.parent / "inhalt.de.md").read_text(encoding="utf-8") + json.dumps(
+            {k: meta[k] for k in ("titel", "modulbezug", "lernziele", "kurzbeschreibung")}, ensure_ascii=False)
+        assert not re.search(r"TU|Übungsblatt|Übungsblätter|Vorlesung|Skript|Professor|Übung \d", text), a.parent.name
 
 
 def test_js_klammern_ausgeglichen():
