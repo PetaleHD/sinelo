@@ -634,3 +634,142 @@ def test_repo_konflikt_bei_belegter_sperre(umgebung):
     finally:
         r.sperre.release()
     assert isinstance(r, Repo)
+
+
+# ---------- Rechtliches: Impressum und Datenschutz ----------
+
+def _recht(umgebung):
+    code, _, body = umgebung.anfrage("GET", "/api/rechtliches")
+    assert code == 200, body
+    return json.loads(body)
+
+
+def _recht_senden(d, **extra):
+    return {"impressum": d["impressum"], "datenschutz": d["datenschutz"], "stand": d["stand"], **extra}
+
+
+def test_rechtliches_laden(umgebung):
+    d = _recht(umgebung)
+    assert d["impressum"]["name"] == "" and d["datenschutz"]["text"].startswith("## ")
+    namen = [f["name"] for f in d["felder"]["impressum"]]
+    assert namen == ["name", "anschrift", "email", "telefon", "ust_hinweis", "aufsicht_register", "verantwortlich_abweichend"]
+    assert [f["pflicht"] for f in d["felder"]["impressum"]][:3] == [True, True, True]
+    assert d["stand"] and umgebung.anfrage("GET", "/api/rechtliches", mit_token=False)[0] == 401
+
+
+def test_rechtliches_speichern_commit_und_seite(umgebung):
+    d = _recht(umgebung)
+    d["impressum"].update(name="Erika Muster & Co", anschrift="Weg 1\n38100 Braunschweig",
+                          email="erika@example.org", telefon="0531 1")
+    d["datenschutz"]["text"] = d["datenschutz"]["text"].replace("[AUSFÜLLEN]", "erledigt")
+    code, _, body = umgebung.anfrage("POST", "/api/rechtliches/speichern", _recht_senden(d, nachricht="Impressum ausgefüllt"))
+    assert code == 200, body
+    r = json.loads(body)
+    assert r["commit"] and r["stand"] != d["stand"]
+    assert git(umgebung.repo, "log", "-1", "--format=%an|%ae|%s").strip() == f"luis|{EMAIL}|Impressum ausgefüllt"
+    geaendert = set(git(umgebung.repo, "show", "--name-only", "--format=", "HEAD").split())
+    assert geaendert == {"inhalt/rechtliches/impressum.json", "inhalt/rechtliches/datenschutz.md"}
+    assert git(umgebung.repo, "status", "--porcelain") == ""
+    # gleiche Daten nochmals: keine Änderung, kein neuer Commit
+    d2 = _recht(umgebung)
+    code, _, body = umgebung.anfrage("POST", "/api/rechtliches/speichern", _recht_senden(d2))
+    assert code == 200 and json.loads(body)["commit"] is None
+    # gebaute Seiten: Werte escaped, kein Platzhalter, kein Gerüst
+    b = subprocess.run([sys.executable, "build.py"], cwd=umgebung.repo, capture_output=True, text=True)
+    assert b.returncode == 0, b.stderr
+    imp = (umgebung.repo / "dist/de/impressum/index.html").read_text(encoding="utf-8")
+    assert "Erika Muster &amp; Co" in imp and "Weg 1<br>38100 Braunschweig" in imp and "0531 1" in imp
+    assert "[AUSFÜLLEN]" not in imp and "Gerüst" not in imp
+    ds = (umgebung.repo / "dist/de/datenschutz/index.html").read_text(encoding="utf-8")
+    assert "[AUSFÜLLEN]" not in ds and "Erika Muster &amp; Co" in ds
+    # veralteter Stand -> Konflikt
+    assert umgebung.anfrage("POST", "/api/rechtliches/speichern", _recht_senden(d))[0] == 409
+
+
+@pytest.mark.parametrize("aenderung,fehlertext", [
+    (("impressum", "name", "<b>Fett</b>"), "kein HTML"),
+    (("impressum", "anschrift", "<script>alert(1)</script>"), "kein HTML"),
+    (("impressum", "name", "x" * 201), "höchstens 200"),
+    (("impressum", "anschrift", "x" * 501), "höchstens 500"),
+    (("impressum", "email", "keine-adresse"), "E-Mail"),
+    (("impressum", "telefon", "zwei\nZeilen"), "Zeilenumbruch"),
+    (("impressum", "fremdfeld", "x"), "unbekannte Felder"),
+    (("datenschutz", "text", "Text ohne Überschrift"), "Überschrift"),
+    (("datenschutz", "text", "## A\n\n<script>alert(1)</script>"), ""),
+    (("datenschutz", "text", "## A\n\n[x](javascript:alert(1))"), ""),
+    (("datenschutz", "text", "## A\n" + "x" * 31000), "höchstens"),
+    (("datenschutz", "kontakt", "<i>"), "kein HTML"),
+    (("datenschutz", "verantwortlicher", 5), "Text erwartet"),
+])
+def test_rechtliches_lehnt_ungueltiges_ab(umgebung, aenderung, fehlertext):
+    d = _recht(umgebung)
+    bereich, feld, wert = aenderung
+    d[bereich][feld] = wert
+    vorher = git(umgebung.repo, "rev-parse", "HEAD")
+    code, _, body = umgebung.anfrage("POST", "/api/rechtliches/speichern", _recht_senden(d))
+    assert code == 400, body
+    assert fehlertext in json.loads(body)["fehler"]
+    assert git(umgebung.repo, "rev-parse", "HEAD") == vorher and git(umgebung.repo, "status", "--porcelain") == ""
+    assert umgebung.anfrage("POST", "/api/rechtliches/pruefen", _recht_senden(d))[0] == 400
+
+
+def test_rechtliches_unbekannte_oberste_felder_und_nachricht(umgebung):
+    d = _recht(umgebung)
+    assert umgebung.anfrage("POST", "/api/rechtliches/speichern", _recht_senden(d, pfad="../x"))[0] == 400
+    assert umgebung.anfrage("POST", "/api/rechtliches/speichern", _recht_senden(d, nachricht="x" * 201))[0] == 400
+    assert umgebung.anfrage("POST", "/api/rechtliches/speichern", {"impressum": [], "datenschutz": {}})[0] == 400
+
+
+@pytest.mark.parametrize("kopf", [
+    {"Origin": None}, {"Origin": "https://boese.example"}, {"X-Sinelo-Csrf": None}, {"X-Sinelo-Csrf": "falsch"},
+    {"Content-Type": "text/plain"}, {"Sec-Fetch-Site": "cross-site"},
+])
+def test_rechtliches_schreiben_braucht_herkunft_csrf_json(umgebung, kopf):
+    d = _recht(umgebung)
+    d["impressum"]["name"] = "Eindringling"
+    vorher = git(umgebung.repo, "rev-parse", "HEAD")
+    for pfad in ("/api/rechtliches/speichern", "/api/rechtliches/vorschau"):
+        assert umgebung.anfrage("POST", pfad, _recht_senden(d, seite="impressum"), kopf=kopf)[0] == 403
+    assert umgebung.anfrage("POST", "/api/rechtliches/speichern", _recht_senden(d), mit_token=False)[0] == 401
+    assert git(umgebung.repo, "rev-parse", "HEAD") == vorher
+
+
+def test_rechtliches_nur_auf_eingestelltem_zweig(umgebung):
+    d = _recht(umgebung)
+    git(umgebung.repo, "switch", "-q", "-c", "claude/irgendwas")
+    code, _, body = umgebung.anfrage("POST", "/api/rechtliches/speichern", _recht_senden(d))
+    assert code == 409 and "Zweig" in json.loads(body)["fehler"]
+
+
+def test_rechtliches_fremde_aenderung_und_symlink(umgebung):
+    d = _recht(umgebung)
+    datei = umgebung.repo / "inhalt/rechtliches/impressum.json"
+    datei.write_text(datei.read_text() + " ")
+    d["impressum"]["name"] = "Neu"
+    assert umgebung.anfrage("POST", "/api/rechtliches/speichern", _recht_senden(d))[0] == 409
+    git(umgebung.repo, "checkout", "--", "inhalt/rechtliches/impressum.json")
+    # Ordner als Symlink: abgelehnt
+    ordner = umgebung.repo / "inhalt/rechtliches"
+    ziel = umgebung.repo.parent / "fremd"
+    ordner.rename(ziel)
+    ordner.symlink_to(ziel)
+    code, _, body = umgebung.anfrage("POST", "/api/rechtliches/speichern", _recht_senden(d))
+    assert code == 400 and not (ziel / "impressum.json").read_text().count("Neu")
+
+
+def test_rechtliches_vorschau(umgebung):
+    d = _recht(umgebung)
+    d["impressum"].update(name="VORSCHAUNAME & Co", anschrift="Weg 1", email="v@example.org")
+    code, _, body = umgebung.anfrage("POST", "/api/rechtliches/vorschau", _recht_senden(d, seite="impressum"))
+    assert code == 200, body
+    code, kopf, body = umgebung.anfrage("GET", json.loads(body)["url"])
+    html = body.decode()
+    assert code == 200 and "VORSCHAUNAME &amp; Co" in html and "<style>" in html
+    assert "sandbox allow-scripts" in kopf["Content-Security-Policy"] and "allow-same-origin" not in kopf["Content-Security-Policy"]
+    assert git(umgebung.repo, "status", "--porcelain") == ""
+    code, _, body = umgebung.anfrage("POST", "/api/rechtliches/vorschau", _recht_senden(d, seite="datenschutz"))
+    assert code == 200
+    for falsch in ("lizenzen", "../x", ["impressum"], None):
+        assert umgebung.anfrage("POST", "/api/rechtliches/vorschau", _recht_senden(d, seite=falsch))[0] == 400
+    d["impressum"]["name"] = "<b>x</b>"
+    assert umgebung.anfrage("POST", "/api/rechtliches/vorschau", _recht_senden(d, seite="impressum"))[0] == 400

@@ -16,6 +16,7 @@ from pathlib import Path
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 
 import artefakt_daten
+import rechtliches
 from tools import tokens_css
 
 WURZEL = Path(__file__).resolve().parent
@@ -126,6 +127,20 @@ def thema_seite(env, basis, a, module, teile=None, csp=None):
     return env.get_template("thema.html").render(**daten)
 
 
+RECHTLICH_TITEL = {"impressum": "Impressum", "datenschutz": "Datenschutz"}
+
+
+def rechtliche_seite(env, basis, name, daten, csp=None):
+    """HTML von Impressum oder Datenschutz. daten: geprüfte Daten (rechtliches.pruefe), Vorschau im Editor
+    übergibt ungespeicherte; csp: optional abweichende CSP (Vorschau)."""
+    kontext = rechtliches.kontexte(daten)[name]
+    d = dict(basis)
+    d.update(titel=RECHTLICH_TITEL[name], seitenleiste=False, url_de=f"/de/{name}/", recht=kontext)
+    if csp:
+        d["csp"] = csp
+    return env.get_template(f"{name}.html").render(**d)
+
+
 def module_mit_aufwand(module, artefakte):
     """Ergänzt in der Modulliste den Aufwand der verfügbaren Themen; prüft, dass es die Artefakte gibt."""
     verfuegbar = {(a["modul"], a["thema"]): a for a in artefakte}
@@ -190,8 +205,10 @@ def baue(ziel):
     seite("de/index.html", "startseite.html", titel="Elektrotechnik verstehen")
     seite("de/module/index.html", "module.html", titel="Module", nav="module", url_de="/de/module/",
           beschreibung="Landkarte der Sinelo-Module, mit Regelungstechnik als erstem Modul.")
-    for name, titel in (("impressum", "Impressum"), ("datenschutz", "Datenschutz"), ("lizenzen", "Lizenzen")):
-        seite(f"de/{name}/index.html", f"{name}.html", titel=titel, seitenleiste=False, url_de=f"/de/{name}/")
+    recht = rechtliches.lade(WURZEL)
+    for name in ("impressum", "datenschutz"):
+        schreibe(ziel / f"de/{name}/index.html", rechtliche_seite(env, basis, name, recht))
+    seite("de/lizenzen/index.html", "lizenzen.html", titel="Lizenzen", seitenleiste=False, url_de="/de/lizenzen/")
     seite("en/index.html", "en_start.html", titel="Home", lang="en", url_en="/en/", seitenleiste=False,
           beschreibung="Sinelo: calm learning platform for electrical engineering fundamentals. English version coming soon.")
 

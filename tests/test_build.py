@@ -112,11 +112,15 @@ def test_header_favicon_und_manifest_nutzen_svg(dist):
 
 
 def test_impressum_und_datenschutz_haben_platzhalter(dist):
-    for name in ("impressum", "datenschutz"):
-        html = (dist / f"de/{name}/index.html").read_text(encoding="utf-8")
-        assert "[AUSFÜLLEN]" in html
+    """Leere Pflichtfelder zeigen den Platzhalter und den Gerüst-Hinweis, leere optionale Felder entfallen."""
+    imp = (dist / "de/impressum/index.html").read_text(encoding="utf-8")
+    assert imp.count('<mark class="platzhalter">[AUSFÜLLEN]</mark>') >= 3 and "Gerüst" in imp
+    assert "Telefon" not in imp and "Gewerbliche Angaben" not in imp and "Verantwortlich für den Inhalt" not in imp
+    ds = (dist / "de/datenschutz/index.html").read_text(encoding="utf-8")
+    assert "[AUSFÜLLEN]" in ds and "Gerüst" in ds and "Was die Seite technisch tut" in ds
     fuss = (dist / "de/index.html").read_text(encoding="utf-8")
     assert "kein Angebot der TU Braunschweig" in fuss
+    assert "kein Angebot der TU Braunschweig" in imp or "kein Angebot der TU Braunschweig" in fuss
 
 
 def test_keine_originallogos_oder_tu_dateien(dist):
