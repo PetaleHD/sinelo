@@ -1,0 +1,57 @@
+# Sinelo-Editor: Web-Oberfläche zum Bearbeiten und Veröffentlichen (editor/server.py).
+# Nur 127.0.0.1:8096 (fest im Code); öffentlich ausschließlich über den Cloudflare-Tunnel mit Cloudflare Access
+# davor (sinelo-editor.board-doctor.dev). Einrichtung: deploy/editor-einrichten.sh (als verwalter mit sudo).
+[Unit]
+Description=Sinelo-Editor (nur über Cloudflare Access)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=admin
+Group=admin
+WorkingDirectory=/home/admin/sinelo
+ExecStart=/usr/bin/python3 -m editor.server
+Environment=PYTHONDONTWRITEBYTECODE=1
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+
+# Härtung. Vom Home-Verzeichnis sieht der Dienst nur das Repo und seine Einstellungen (keine SSH-Schlüssel,
+# keine anderen Zugangsdaten). Schreiben nur ins Repo und ins Veröffentlichungsziel; der Programmcode im Repo,
+# Git-Hooks und Git-Konfiguration sind für den Dienst schreibgeschützt.
+ProtectHome=tmpfs
+BindPaths=/home/admin/sinelo
+BindReadOnlyPaths=-/home/admin/.config/sinelo-editor -/home/admin/.gitconfig
+ProtectSystem=strict
+ReadWritePaths=/var/www/sinelo
+ReadOnlyPaths=/home/admin/sinelo/editor /home/admin/sinelo/build.py /home/admin/sinelo/mini_md.py
+ReadOnlyPaths=/home/admin/sinelo/artefakt_daten.py /home/admin/sinelo/templates /home/admin/sinelo/static/js
+ReadOnlyPaths=/home/admin/sinelo/static/css /home/admin/sinelo/tools /home/admin/sinelo/tests /home/admin/sinelo/deploy
+ReadOnlyPaths=/home/admin/sinelo/vendor /home/admin/sinelo/tokens.json /home/admin/sinelo/.git/hooks /home/admin/sinelo/.git/config
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0022
+# Bauen und Tests beim Veröffentlichen brauchen etwas Speicher, aber nie den ganzen Pi
+MemoryMax=768M
+TasksMax=128
+
+[Install]
+WantedBy=multi-user.target

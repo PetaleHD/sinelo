@@ -6,7 +6,7 @@ Reines Python (kein NumPy/SymPy auf dem Pi). Die Aufgabe wird auf drei Wegen ger
   2. Knotenpotentialverfahren (Schritt 1 der Lösung)
   3. Überlagerung (Schritt 2) und Ersatzquelle mit Leistungsanpassung (Schritt 4)
 Dazu: Zählung der Gleichungen, Messfehler-Formeln gegen die Schaltungen, Brückenabgleich, Kurzfragen,
-Zahlen in widget.js und inhalt.de.md, Startwerte der Regler.
+Zahlen in widget.js, inhalt.de.md, aufgaben.json und kurzfragen.json, Startwerte der Regler.
 Aufruf: python3 pruefung.py   (Exit-Code 0 = alles grün)
 """
 import json
@@ -16,6 +16,11 @@ import sys
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
+sys.path.insert(0, str(HIER.parents[2]))   # Projektwurzel: artefakt_daten.py
+import artefakt_daten  # noqa: E402
+
+# Sollwerte der Antwortfelder aus aufgaben.json, in der Reihenfolge der Seite
+ANTWORTEN = [w["richtig"] for a in artefakt_daten.lade(HIER)["aufgaben"]["aufgaben"] for w in a["antworten"]]
 fehler = []
 
 
@@ -133,12 +138,14 @@ pruefe("widget.js enthält den DATEN-Block", m is not None)
 if m:
     w = json.loads(m.group(1))
     pruefe("widget.js: Werte wie artefakt.json", all(w[x] == A[x] for x in ("U1", "R1", "U2", "R2", "R3")))
-    pruefe("widget.js: Antwort U3", nahe(w["antwort_U3"], U3_zweig, rel=1e-9))
-    pruefe("widget.js: Antwort P2", nahe(w["antwort_P2_mW"], P2 * 1e3, rel=1e-9))
-    pruefe("widget.js: Antwort R_max", nahe(w["antwort_Rmax"], Ri, rel=1e-6))
+pruefe("aufgaben.json: Sollwert U3", nahe(ANTWORTEN[0], U3_zweig, rel=1e-4))
+pruefe("aufgaben.json: Sollwert P2", nahe(ANTWORTEN[1], P2 * 1e3, rel=1e-4))
+pruefe("aufgaben.json: Sollwert R_max", nahe(ANTWORTEN[2], Ri, rel=1e-4))
 
 # ---------- Abgleich mit inhalt.de.md ----------
-text = (HIER / "inhalt.de.md").read_text(encoding="utf-8")
+# Text der Seite wie gebaut: inhalt.de.md mit eingesetzten Aufgaben und Kurzfragen
+text = artefakt_daten.seitentext(HIER)
+pruefe("aufgaben.json: 3 Antwortfelder", len(ANTWORTEN) == 3)
 for wert in ("8.1818", "-65.4545", "66.6667"):
     pruefe(f"inhalt.de.md: richtig-Wert {wert}", f'richtig="{wert}"' in text)
 for s in ("8{,}182", "6{,}545", "1{,}636", "-10{,}91", "-65{,}45", "66{,}67", "0{,}375", "0{,}018333"):

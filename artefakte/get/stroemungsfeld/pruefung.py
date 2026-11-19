@@ -6,7 +6,7 @@ Reines Python (kein NumPy/SymPy auf dem Pi). Geprüft werden:
   2. Halbkugelerder-Beispiel: Schrittspannung aus der geschlossenen Formel gegen das numerische Integral von E
   3. Zweischichtleiter: Stromdichte stetig, Spannungsaufteilung gegen eine Rechnung über Potentialdifferenzen
   4. Inhomogener Leiter (Integral über dünne Scheiben), Temperatur-Simulation, Kurzfragen
-  5. Zahlen in widget.js und inhalt.de.md, Startwerte der Regler
+  5. Zahlen in widget.js, inhalt.de.md, aufgaben.json und kurzfragen.json, Startwerte der Regler
 Aufruf: python3 pruefung.py   (Exit-Code 0 = alles grün)
 """
 import json
@@ -16,6 +16,11 @@ import sys
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
+sys.path.insert(0, str(HIER.parents[2]))   # Projektwurzel: artefakt_daten.py
+import artefakt_daten  # noqa: E402
+
+# Sollwerte der Antwortfelder aus aufgaben.json, in der Reihenfolge der Seite
+ANTWORTEN = [w["richtig"] for a in artefakt_daten.lade(HIER)["aufgaben"]["aufgaben"] for w in a["antworten"]]
 fehler = []
 
 
@@ -113,14 +118,16 @@ pruefe("widget.js enthält den DATEN-Block", m is not None)
 if m:
     w = json.loads(m.group(1))
     pruefe("widget.js: Aufgabenwerte wie artefakt.json", all(w[x] == A[x] for x in A))
-    pruefe("widget.js: Antwort theta", nahe(w["antwort_theta"], theta, rel=1e-9))
-    pruefe("widget.js: Antwort l", nahe(w["antwort_l"], l, rel=1e-9))
-    pruefe("widget.js: Antwort P", nahe(w["antwort_P"], P_heiss, rel=1e-9))
+pruefe("aufgaben.json: Sollwert theta", nahe(ANTWORTEN[0], theta, rel=1e-4))
+pruefe("aufgaben.json: Sollwert l", nahe(ANTWORTEN[1], l, rel=1e-4))
+pruefe("aufgaben.json: Sollwert P", nahe(ANTWORTEN[2], P_heiss, rel=1e-4))
 pruefe("widget.js: Materialdaten Kupfer 56/0,0039 und Aluminium 36/0,0038",
        "{ name: 'Kupfer', kappa: 56, alpha: 0.0039 }" in widget and "{ name: 'Aluminium', kappa: 36, alpha: 0.0038 }" in widget)
 
 # ---------- Abgleich mit inhalt.de.md ----------
-text = (HIER / "inhalt.de.md").read_text(encoding="utf-8")
+# Text der Seite wie gebaut: inhalt.de.md mit eingesetzten Aufgaben und Kurzfragen
+text = artefakt_daten.seitentext(HIER)
+pruefe("aufgaben.json: 3 Antwortfelder", len(ANTWORTEN) == 3)
 for wert in ("71.282", "67.2", '"50"'):
     pruefe(f"inhalt.de.md: richtig-Wert {wert}", (f'richtig="{wert}"' if not wert.startswith('"') else f"richtig={wert}") in text)
 for s in ("71{,}28", "51{,}28", "67{,}2", "16{,}7", "\\approx 224", "2{,}88 / 2{,}40 = 1{,}20"):

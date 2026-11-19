@@ -6,7 +6,7 @@ Reines Python (kein NumPy/SymPy auf dem Pi). Das Netz wird mit dem Knotenpotenti
   1. ideale Quelle, ideales Voltmeter; Unabhängigkeit von R1 und R3
   2. reales Voltmeter, Fehler, Ersatzquelle an den Klemmen 2-0, Faustregel 100 * R20
   3. reale Quelle (R_i), Quellenstrom, Spannungsabfall an R_i
-  4. Kurzfragen, Zahlen in widget.js und inhalt.de.md, Startwerte der Regler
+  4. Kurzfragen, Zahlen in widget.js, inhalt.de.md, aufgaben.json und kurzfragen.json, Startwerte der Regler
 Aufruf: python3 pruefung.py   (Exit-Code 0 = alles grün)
 """
 import json
@@ -16,6 +16,11 @@ import sys
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
+sys.path.insert(0, str(HIER.parents[2]))   # Projektwurzel: artefakt_daten.py
+import artefakt_daten  # noqa: E402
+
+# Sollwerte der Antwortfelder aus aufgaben.json, in der Reihenfolge der Seite
+ANTWORTEN = [w["richtig"] for a in artefakt_daten.lade(HIER)["aufgaben"]["aufgaben"] for w in a["antworten"]]
 fehler = []
 
 
@@ -127,12 +132,14 @@ pruefe("widget.js enthält den DATEN-Block", m is not None)
 if m:
     w = json.loads(m.group(1))
     pruefe("widget.js: Aufgabenwerte wie artefakt.json", all(w[x] == A[x] for x in A))
-    pruefe("widget.js: Antwort U2 ideal", nahe(w["antwort_U2_ideal"], u2_ideal, rel=1e-9))
-    pruefe("widget.js: Antwort U2 Voltmeter", nahe(w["antwort_U2_voltmeter"], u2_vm, rel=1e-9))
-    pruefe("widget.js: Antwort U2 Quelle", nahe(w["antwort_U2_quelle"], u2_q, rel=1e-9))
+pruefe("aufgaben.json: Sollwert U2 ideal", nahe(ANTWORTEN[0], u2_ideal, rel=1e-4))
+pruefe("aufgaben.json: Sollwert U2 Voltmeter", nahe(ANTWORTEN[1], u2_vm, rel=1e-4))
+pruefe("aufgaben.json: Sollwert U2 Quelle", nahe(ANTWORTEN[2], u2_q, rel=1e-4))
 
 # ---------- Abgleich mit inhalt.de.md ----------
-text = (HIER / "inhalt.de.md").read_text(encoding="utf-8")
+# Text der Seite wie gebaut: inhalt.de.md mit eingesetzten Aufgaben und Kurzfragen
+text = artefakt_daten.seitentext(HIER)
+pruefe("aufgaben.json: 3 Antwortfelder", len(ANTWORTEN) == 3)
 for wert in ("10.3125", "10.2072", "8.6636"):
     pruefe(f"inhalt.de.md: richtig-Wert {wert}", f'richtig="{wert}"' in text)
 for s in ("10{,}3125", "3194{,}6", "10{,}2072", "-1{,}02", "1031{,}25", "102{,}1", "103{,}1", "277{,}91", "262{,}70", "12{,}602", "8{,}664", "47{,}97", "2{,}40"):

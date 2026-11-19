@@ -1,0 +1,71 @@
+{
+  "aufgaben": [
+    {
+      "titel": "Aufgabe",
+      "text": "Ein Messverstärker mit Tiefpassverhalten wird als PT1-Glied beschrieben:\n\n$$G(s) = \\frac{K}{1 + Ts}$$\n\nmit $K = 2{,}5$ und $T = 0{,}8\\,\\mathrm{s}$. Zum Zeitpunkt $t = 0$ springt die Eingangsspannung von 0 auf $u_0 = 2\\,\\mathrm{V}$, der Ausgang ist vorher 0. Bestimme\n\n- **(a)** die Ausgangsspannung $y(T)$ nach einer Zeitkonstante,\n- **(b)** die Zeit $t_{95}$, nach der der Ausgang 95 % seines Endwerts erreicht hat.",
+      "schritte": [
+        {
+          "titel": "Bildbereich aufstellen",
+          "offen": true,
+          "formeln": [
+            "Y(s) = G(s)\\cdot\\frac{u_0}{s} = \\frac{K\\,u_0}{s\\,(1+Ts)} = \\frac{5\\,\\mathrm{V}}{s\\,(1+0{,}8\\,s)}"
+          ],
+          "erklaerung": "Ein Sprung der Höhe $u_0$ hat im Bildbereich die Form $u_0/s$. Er wird mit $G(s)$ multipliziert. Mit $K\\,u_0 = 2{,}5 \\cdot 2\\,\\mathrm{V} = 5\\,\\mathrm{V}$ stehen die Zahlen schon drin."
+        },
+        {
+          "titel": "Partialbruchzerlegung",
+          "offen": true,
+          "formeln": [
+            "Y(s) = K\\,u_0\\left(\\frac{1}{s} - \\frac{T}{1+Ts}\\right)"
+          ],
+          "erklaerung": "Zwei einfache Brüche lassen sich einzeln mit der Korrespondenztabelle zurücktransformieren. Probe: Auf den Hauptnenner gebracht ergibt sich $\\frac{(1+Ts) - Ts}{s(1+Ts)} = \\frac{1}{s(1+Ts)}$."
+        },
+        {
+          "titel": "Zurücktransformieren",
+          "hinweis": "Welche Zeitfunktion gehört zu T/(1 + Ts)?",
+          "offen": false,
+          "formeln": [
+            "\\frac{T}{1+Ts} = \\frac{1}{s + 1/T} \\;\\circ\\!\\!-\\!\\!\\bullet\\; e^{-t/T}",
+            "y(t) = K\\,u_0\\left(1 - e^{-t/T}\\right) = 5\\,\\mathrm{V}\\left(1 - e^{-t/0{,}8\\,\\mathrm{s}}\\right)"
+          ],
+          "erklaerung": "Der Bruch $1/s$ wird zum Sprung 1, der zweite Bruch zur abklingenden e-Funktion."
+        },
+        {
+          "titel": "t = T einsetzen (Teil a)",
+          "hinweis": "Was bleibt von der e-Funktion nach genau einer Zeitkonstante übrig?",
+          "offen": false,
+          "formeln": [
+            "y(T) = 5\\,\\mathrm{V}\\,\\left(1 - e^{-1}\\right) = 5\\,\\mathrm{V}\\cdot 0{,}632 \\approx 3{,}16\\,\\mathrm{V}"
+          ],
+          "erklaerung": "Der Exponent ist genau $-1$, die Zeit selbst kürzt sich heraus. Deshalb sind es bei jedem PT1-Glied etwa 63 % des Endwerts."
+        },
+        {
+          "titel": "Zeit bis 95 % des Endwerts (Teil b)",
+          "hinweis": "Setze y(t) = 0,95 · 5 V und löse nach t auf.",
+          "offen": false,
+          "formeln": [
+            "1 - e^{-t/T} = 0{,}95 \\;\\Rightarrow\\; e^{-t/T} = 0{,}05 \\;\\Rightarrow\\; t_{95} = -T\\,\\ln 0{,}05 \\approx 3{,}00\\,T",
+            "t_{95} = 0{,}8\\,\\mathrm{s}\\cdot 2{,}996 \\approx 2{,}40\\,\\mathrm{s}"
+          ],
+          "erklaerung": "Die Faustregel „drei Zeitkonstanten“ passt also gut: $3T = 2{,}4\\,\\mathrm{s}$."
+        }
+      ],
+      "antworten": [
+        {
+          "beschriftung": "Deine Antwort (a) für <i>y</i>(<i>T</i>)",
+          "richtig": 3.1606,
+          "toleranz": 1,
+          "einheit": "V",
+          "hinweis_falsch": "Schau dir Schritt 4 an: Wie groß ist 1 − e⁻¹?"
+        },
+        {
+          "beschriftung": "Deine Antwort (b) für <i>t</i><sub>95</sub>",
+          "richtig": 2.3966,
+          "toleranz": 1,
+          "einheit": "s",
+          "hinweis_falsch": "Schau dir Schritt 5 an: Löse 1 − e^(−t/T) = 0,95 nach t auf."
+        }
+      ]
+    }
+  ]
+}

@@ -54,6 +54,7 @@ def test_keine_festen_farben_in_stil_und_skripten():
     dateien += sorted((WURZEL / "artefakte").glob("*/*/widget.js"))
     dateien += sorted((WURZEL / "artefakte").glob("*/*/inhalt.*.md"))
     dateien += sorted((WURZEL / "templates").glob("*.html"))
+    dateien += sorted((WURZEL / "editor/static").glob("*.*"))
     for d in dateien:
         text = d.read_text(encoding="utf-8")
         assert not re.search(r"#[0-9a-fA-F]{3,8}\b", text), f"feste Farbe in {d.name}"

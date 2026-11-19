@@ -10,10 +10,7 @@
     "A_mm2": 0.5,
     "kappa": 56.0,
     "alpha": 0.0039,
-    "U": 12.0,
-    "antwort_theta": 71.28205128205128,
-    "antwort_l": 67.2,
-    "antwort_P": 50.0
+    "U": 12.0
   };
   /* DATEN-ENDE */
 
@@ -100,24 +97,9 @@
     });
   }
 
-  /* Auswertung der Kurzfragen: wie viele richtig, jede Frage zählt einmal (letzte Antwort) */
-  function kurzfragenZaehlen() {
-    var wurzel = document.querySelector('[data-kurzfragen]');
-    if (!wurzel) { return; }
-    var ausgabe = wurzel.querySelector('[data-kurzfragen-ergebnis]');
-    var stand = {};
-    wurzel.addEventListener('beantwortet', function (e) {
-      stand[e.detail.nr] = e.detail.richtig;
-      var gesamt = wurzel.querySelectorAll('lp-kurzfrage').length;
-      var beantwortet = Object.keys(stand).length;
-      var richtig = Object.keys(stand).filter(function (k) { return stand[k]; }).length;
-      ausgabe.textContent = richtig + ' von ' + gesamt + ' richtig (' + beantwortet + ' beantwortet).';
-    });
-  }
 
   function start() {
     aufbauen();
-    kurzfragenZaehlen();
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start);

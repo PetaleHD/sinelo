@@ -1,0 +1,68 @@
+{
+  "aufgaben": [
+    {
+      "titel": "Aufgabe",
+      "text": "Die Wicklung eines Motors besteht aus Kupferdraht mit dem Querschnitt $A = 0{,}5\\,\\mathrm{mm^2}$. Für Kupfer gelten $\\kappa = 56\\,\\mathrm{m/(\\Omega\\,mm^2)}$ und $\\alpha = 3{,}9 \\cdot 10^{-3}\\,\\mathrm{K^{-1}}$. Kalt (20 °C) misst man $R_{20} = 2{,}40\\,\\Omega$, im Betrieb $R = 2{,}88\\,\\Omega$. Die Wicklung liegt an einer Gleichspannung von 12 V. Bestimme\n\n- **(a)** die Temperatur $\\vartheta$ der Wicklung im Betrieb,\n- **(b)** die Drahtlänge $l$ der Wicklung,\n- **(c)** die Leistung $P$ im Betrieb. Um wie viel Prozent ist sie kleiner als im kalten Zustand?",
+      "schritte": [
+        {
+          "titel": "Temperaturgleichung umstellen",
+          "offen": true,
+          "formeln": [
+            "R = R_{20}\\,\\bigl[1 + \\alpha(\\vartheta - 20\\,^\\circ\\mathrm{C})\\bigr] \\;\\Rightarrow\\; \\vartheta = 20\\,^\\circ\\mathrm{C} + \\frac{R/R_{20} - 1}{\\alpha}"
+          ],
+          "erklaerung": "Das Verhältnis $R / R_{20} = 2{,}88 / 2{,}40 = 1{,}20$ ist schon der ganze Zahlenkern."
+        },
+        {
+          "titel": "Temperatur (Teil a)",
+          "hinweis": "Setze R/R_20 = 1,2 und α ein.",
+          "offen": false,
+          "formeln": [
+            "\\vartheta = 20\\,^\\circ\\mathrm{C} + \\frac{0{,}20}{3{,}9 \\cdot 10^{-3}\\,\\mathrm{K^{-1}}} = 20\\,^\\circ\\mathrm{C} + 51{,}28\\,\\mathrm{K} = 71{,}28\\,^\\circ\\mathrm{C}"
+          ],
+          "erklaerung": "Der Draht ist also etwa 51 K wärmer als im kalten Zustand."
+        },
+        {
+          "titel": "Drahtlänge (Teil b)",
+          "hinweis": "Der Widerstand bei 20 °C gehört zu κ = 56. Welche Formel verbindet R, l, κ und A?",
+          "offen": false,
+          "formeln": [
+            "l = R_{20}\\,\\kappa\\,A = 2{,}40\\,\\Omega \\cdot 56\\,\\frac{\\mathrm{m}}{\\Omega\\,\\mathrm{mm}^2} \\cdot 0{,}5\\,\\mathrm{mm}^2 = 67{,}2\\,\\mathrm{m}"
+          ],
+          "erklaerung": "Mit den Einheiten m/(Ω mm²) und mm² kommt direkt eine Länge in m heraus."
+        },
+        {
+          "titel": "Leistung (Teil c)",
+          "hinweis": "Bei fester Spannung gilt P = U² / R.",
+          "offen": false,
+          "formeln": [
+            "P_\\text{heiß} = \\frac{U^2}{R} = \\frac{(12\\,\\mathrm{V})^2}{2{,}88\\,\\Omega} = 50\\,\\mathrm{W},\\qquad P_\\text{kalt} = \\frac{(12\\,\\mathrm{V})^2}{2{,}40\\,\\Omega} = 60\\,\\mathrm{W}"
+          ],
+          "erklaerung": "Die Leistung sinkt um $(60 - 50)/60 = 16{,}7\\,\\%$, weil der Widerstand mit der Temperatur steigt und die Spannung gleich bleibt."
+        }
+      ],
+      "antworten": [
+        {
+          "beschriftung": "Deine Antwort (a) für <i>ϑ</i>",
+          "richtig": 71.282,
+          "toleranz": 1,
+          "einheit": "°C",
+          "hinweis_falsch": "Schau dir Schritt 2 an: erst R/R_20 − 1, dann durch α teilen, dann 20 °C addieren."
+        },
+        {
+          "beschriftung": "Deine Antwort (b) für <i>l</i>",
+          "richtig": 67.2,
+          "toleranz": 1,
+          "einheit": "m",
+          "hinweis_falsch": "Schau dir Schritt 3 an: l = R_20 · κ · A."
+        },
+        {
+          "beschriftung": "Deine Antwort (c) für <i>P</i>",
+          "richtig": 50,
+          "toleranz": 1,
+          "einheit": "W",
+          "hinweis_falsch": "Schau dir Schritt 4 an: Spannung zum Quadrat durch den heißen Widerstand."
+        }
+      ]
+    }
+  ]
+}

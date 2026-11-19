@@ -1,0 +1,70 @@
+{
+  "fragen": [
+    {
+      "frage": "Der Strom fließt senkrecht durch die Grenzfläche zweier Materialien mit unterschiedlicher Leitfähigkeit. Welche Größe bleibt dabei gleich?",
+      "optionen": [
+        "Die Feldstärke E.",
+        "Die Stromdichte J.",
+        "Die Leitfähigkeit κ.",
+        "Die Leistungsdichte p."
+      ],
+      "richtig": 1,
+      "erklaerung": "Der Strom kann sich an der Grenzfläche nicht stauen, also ist die Normalkomponente von J stetig. E springt dagegen im Verhältnis der Leitfähigkeiten."
+    },
+    {
+      "frage": "Ein Draht wird doppelt so lang und hat den doppelten Durchmesser. Wie ändert sich sein Widerstand?",
+      "optionen": [
+        "Er verdoppelt sich.",
+        "Er bleibt gleich.",
+        "Er halbiert sich.",
+        "Er sinkt auf ein Achtel."
+      ],
+      "richtig": 2,
+      "erklaerung": "R = l / (κ A). Die Länge verdoppelt (Faktor 2), die Fläche wächst mit dem Quadrat des Durchmessers (Faktor 4). Zusammen 2 / 4 = 1/2."
+    },
+    {
+      "frage": "Ein Kupferleiter hat bei 20 °C den Widerstand 10 Ω (α = 3,9 · 10⁻³ pro K). Wie groß ist sein Widerstand bei 70 °C?",
+      "optionen": [
+        "10,0 Ω",
+        "11,0 Ω",
+        "11,95 Ω",
+        "13,9 Ω"
+      ],
+      "richtig": 2,
+      "erklaerung": "R = 10 Ω · (1 + 3,9 · 10⁻³ · 50) = 10 Ω · 1,195 = 11,95 Ω."
+    },
+    {
+      "frage": "Zwei Bereiche liegen hintereinander im Strompfad, κ₂ = 4 κ₁. Wie verhalten sich die Feldstärken?",
+      "optionen": [
+        "E₂ = 4 E₁",
+        "E₂ = E₁ / 4",
+        "E₂ = E₁",
+        "E₂ = E₁ / 2"
+      ],
+      "richtig": 1,
+      "erklaerung": "J ist gleich, E = J / κ. Der besser leitende Bereich braucht für dieselbe Stromdichte nur ein Viertel der Feldstärke."
+    },
+    {
+      "frage": "Ein Strom fließt durch zwei hintereinanderliegende Bereiche mit gleichem Querschnitt. In welchem wird mehr Wärme erzeugt?",
+      "optionen": [
+        "Im Bereich mit der größeren Leitfähigkeit.",
+        "Im Bereich mit der kleineren Leitfähigkeit.",
+        "In beiden gleich viel.",
+        "Das hängt nur von der Spannung ab."
+      ],
+      "richtig": 1,
+      "erklaerung": "Die Leistungsdichte ist p = J² / κ. Bei gleichem J ist sie dort größer, wo κ klein ist."
+    },
+    {
+      "frage": "Beim Halbkugelerder wird der Abstand r vom Erder verdoppelt. Was passiert mit der Feldstärke im Boden?",
+      "optionen": [
+        "Sie halbiert sich.",
+        "Sie sinkt auf ein Viertel.",
+        "Sie bleibt gleich.",
+        "Sie verdoppelt sich."
+      ],
+      "richtig": 1,
+      "erklaerung": "E = I / (2π κ r²) fällt mit 1/r². Deshalb ist der Potentialtrichter nahe am Erder steil und die Schrittspannung dort groß."
+    }
+  ]
+}

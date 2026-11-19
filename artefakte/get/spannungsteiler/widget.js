@@ -11,10 +11,7 @@
     "R3": 680.0,
     "R4": 3300.0,
     "RM": 100000.0,
-    "Ri": 50.0,
-    "antwort_U2_ideal": 10.3125,
-    "antwort_U2_voltmeter": 10.207237859573151,
-    "antwort_U2_quelle": 8.663570747949137
+    "Ri": 50.0
   };
   /* DATEN-ENDE */
 
@@ -85,24 +82,9 @@
     });
   }
 
-  /* Auswertung der Kurzfragen: wie viele richtig, jede Frage zählt einmal (letzte Antwort) */
-  function kurzfragenZaehlen() {
-    var wurzel = document.querySelector('[data-kurzfragen]');
-    if (!wurzel) { return; }
-    var ausgabe = wurzel.querySelector('[data-kurzfragen-ergebnis]');
-    var stand = {};
-    wurzel.addEventListener('beantwortet', function (e) {
-      stand[e.detail.nr] = e.detail.richtig;
-      var gesamt = wurzel.querySelectorAll('lp-kurzfrage').length;
-      var beantwortet = Object.keys(stand).length;
-      var richtig = Object.keys(stand).filter(function (k) { return stand[k]; }).length;
-      ausgabe.textContent = richtig + ' von ' + gesamt + ' richtig (' + beantwortet + ' beantwortet).';
-    });
-  }
 
   function start() {
     aufbauen();
-    kurzfragenZaehlen();
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start);

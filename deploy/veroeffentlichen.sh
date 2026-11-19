@@ -4,5 +4,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 python3 build.py
 python3 -m pytest -q
-rsync -a --delete --exclude _headers dist/ /var/www/sinelo/
+shopt -s nullglob
+pruefungen=(artefakte/*/*/pruefung.py)
+[ "${#pruefungen[@]}" -gt 0 ] || { echo "Keine pruefung.py gefunden"; exit 1; }
+for p in "${pruefungen[@]}"; do python3 -I "$p" > /dev/null || { echo "Nachrechnung rot: $p"; exit 1; }; done
+rsync -a --delete --delete-delay --delay-updates --exclude _headers dist/ /var/www/sinelo/
 echo "Veröffentlicht: $(find /var/www/sinelo -type f | wc -l) Dateien"

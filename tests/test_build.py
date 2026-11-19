@@ -149,7 +149,7 @@ def test_artefakt_pruefung_laeuft_gruen():
 def test_artefakt_format_vollstaendig():
     for a in ARTEFAKTE:
         ordner = a.parent
-        for datei in ("artefakt.json", "inhalt.de.md", "widget.js", "pruefung.py"):
+        for datei in ("artefakt.json", "inhalt.de.md", "aufgaben.json", "kurzfragen.json", "pruefung.py"):
             assert (ordner / datei).is_file(), f"{ordner.name}/{datei}"
         meta = json.loads(a.read_text(encoding="utf-8"))
         for feld in ("id", "modul", "thema", "lernziele", "sprachen", "version", "council"):
@@ -199,6 +199,7 @@ def test_get_artefakte_originalitaet_ungeprueft_und_ohne_tu_bezug():
 def test_js_klammern_ausgeglichen():
     """Grobe Syntaxprüfung ohne JS-Engine: Klammern je Datei ausgeglichen (Strings und Kommentare entfernt)."""
     dateien = list((WURZEL / "static/js").glob("*.js")) + list((WURZEL / "artefakte").glob("*/*/widget.js"))
+    dateien += list((WURZEL / "editor/static").glob("*.js"))
     for d in dateien:
         t = d.read_text(encoding="utf-8")
         t = re.sub(r"/\*.*?\*/", "", t, flags=re.S)

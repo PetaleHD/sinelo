@@ -1,0 +1,59 @@
+{
+  "fragen": [
+    {
+      "frage": "Ein PT1-Glied wird mit einem Sprung angeregt. Wie viel Prozent des Endwerts hat der Ausgang nach genau einer Zeitkonstante erreicht?",
+      "optionen": [
+        "etwa 37 %",
+        "etwa 63 %",
+        "etwa 86 %",
+        "etwa 95 %"
+      ],
+      "richtig": 1,
+      "erklaerung": "Der Ausdruck 1 − e⁻¹ ist etwa 0,632. Etwa 37 % (e⁻¹) fehlen dann noch zum Endwert."
+    },
+    {
+      "frage": "Bei gleichem K wird die Zeitkonstante T verdoppelt. Was ändert sich an der Sprungantwort?",
+      "optionen": [
+        "Der Endwert verdoppelt sich.",
+        "Der Endwert halbiert sich.",
+        "Der Endwert bleibt gleich, die Kurve steigt langsamer.",
+        "Es ändert sich nichts."
+      ],
+      "richtig": 2,
+      "erklaerung": "Der Endwert ist K · u₀ und hängt nicht von T ab. T bestimmt nur die Geschwindigkeit: Die Anfangssteigung K · u₀ / T halbiert sich."
+    },
+    {
+      "frage": "Die Tangente an die Sprungantwort im Ursprung erreicht den Endwert bei welcher Zeit?",
+      "optionen": [
+        "bei t = T / 2",
+        "bei t = T",
+        "bei t = 2 T",
+        "gar nicht, sie ist parallel zur Zeitachse"
+      ],
+      "richtig": 1,
+      "erklaerung": "Die Anfangssteigung ist K · u₀ / T. Nach der Zeit T hat die Tangente damit genau den Wert K · u₀ erreicht."
+    },
+    {
+      "frage": "Nach welcher Zeit hat ein PT1-Glied etwa 95 % seines Endwerts erreicht?",
+      "optionen": [
+        "nach etwa 1 T",
+        "nach etwa 2 T",
+        "nach etwa 3 T",
+        "nach etwa 10 T"
+      ],
+      "richtig": 2,
+      "erklaerung": "Aus e^(−t/T) = 0,05 folgt t = T · ln 20, also etwa 3 T. Nach 5 T sind es schon über 99 %."
+    },
+    {
+      "frage": "Ein PT1-Glied hat K = 2 und bekommt einen Spannungssprung von 3 V. Welchen Wert nimmt der Ausgang nach langer Zeit an?",
+      "optionen": [
+        "1,5 V",
+        "3 V",
+        "6 V",
+        "Das lässt sich ohne T nicht sagen."
+      ],
+      "richtig": 2,
+      "erklaerung": "Endwert = K · u₀ = 2 · 3 V = 6 V. T wird für den Endwert nicht gebraucht, nur für den zeitlichen Verlauf."
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "",
+  "modul": "",
+  "thema": "",
+  "typ": ["erklaerseite"],
+  "titel": {"de": ""},
+  "pfad": [],
+  "kurzbeschreibung": {"de": "Kurzbeschreibung folgt."},
+  "lernziele": {"de": []},
+  "modulbezug": {"de": ""},
+  "aufwand_min": 20,
+  "sprachen": ["de"],
+  "version": "0.1.0",
+  "aenderungsvermerk": {"0.1.0": "Im Editor angelegt."},
+  "council": {
+    "status": "nicht geprueft",
+    "hinweis": "Im Editor angelegt; Nachrechnung (pruefung.py), Gutachter und Freigabe stehen aus."
+  },
+  "originalitaet": "ungeprüft",
+  "originalitaet_notiz": "Im Editor angelegt; Originalität noch nicht geprüft.",
+  "aufgabe": {}
+}

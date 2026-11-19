@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="sinelo-csrf" content="{{CSRF}}">
+<meta name="robots" content="noindex, nofollow">
+<title>Sinelo-Editor</title>
+<link rel="icon" type="image/svg+xml" href="/static/img/sinelo-symbol.svg">
+<link rel="stylesheet" href="/static/css/fonts.css">
+<link rel="stylesheet" href="/static/css/tokens.css">
+<link rel="stylesheet" href="/_editor/editor.css">
+<script defer src="/_editor/editor.js"></script>
+</head>
+<body>
+<header class="ed-kopf">
+  <img class="ed-logo" src="/static/img/sinelo-logo.svg" width="108" height="36" alt="Sinelo">
+  <span class="ed-name">Editor</span>
+  <span class="ed-wer mono" title="Angemeldet über Cloudflare Access">{{EMAIL}}</span>
+  <button type="button" class="knopf hell" data-aktion="veroeffentlichen-zeigen">Veröffentlichen</button>
+</header>
+<p class="ed-hinweis" data-zweig-hinweis hidden></p>
+<div class="ed-gerust">
+  <nav class="ed-liste" aria-label="Module und Seiten">
+    <details open class="ed-liste-klapp">
+      <summary>Module und Seiten</summary>
+      <div data-liste></div>
+      <div class="ed-liste-knoepfe">
+        <button type="button" class="knopf sekundaer" data-aktion="landkarte">Landkarte ordnen</button>
+        <button type="button" class="knopf sekundaer" data-aktion="neue-seite">Neue Seite</button>
+        <button type="button" class="knopf sekundaer" data-aktion="neues-modul">Neues Modul</button>
+      </div>
+    </details>
+  </nav>
+
+  <main class="ed-haupt" id="haupt">
+    <section data-ansicht="start">
+      <h1>Sinelo bearbeiten</h1>
+      <p>Links eine Seite wählen. Texte stehen im Reiter <b>Text</b> (Markdown mit Formeln in <code>$…$</code>),
+        Lösungsschritte und Antwortfelder unter <b>Aufgaben</b>, Auswahlfragen unter <b>Kurzfragen</b>.
+        <b>Speichern</b> legt einen Git-Commit an, <b>Veröffentlichen</b> baut die Seite, prüft alles und spielt sie nur
+        bei grünem Ergebnis aus.</p>
+    </section>
+
+    <section data-ansicht="seite" hidden>
+      <div class="ed-seitenkopf">
+        <div>
+          <p class="mono ed-pfad" data-seite-pfad></p>
+          <h1 data-seite-titel></h1>
+          <span class="tag" data-seite-status></span>
+          <span class="ed-geaendert" data-geaendert hidden>ungespeichert</span>
+        </div>
+        <div class="ed-seitenknoepfe">
+          <input type="text" class="ed-eingabe" data-nachricht placeholder="Was wurde geändert? (optional)" aria-label="Beschreibung der Änderung" maxlength="200">
+          <button type="button" class="knopf primaer" data-aktion="speichern">Speichern</button>
+        </div>
+      </div>
+      <div class="ed-reiter" role="tablist" aria-label="Bereiche">
+        <button type="button" role="tab" data-reiter="text" aria-selected="true">Text</button>
+        <button type="button" role="tab" data-reiter="aufgaben" aria-selected="false">Aufgaben</button>
+        <button type="button" role="tab" data-reiter="kurzfragen" aria-selected="false">Kurzfragen</button>
+        <button type="button" role="tab" data-reiter="einstellungen" aria-selected="false">Einstellungen</button>
+        <button type="button" role="tab" data-reiter="verlauf" aria-selected="false">Verlauf</button>
+      </div>
+
+      <div role="tabpanel" data-panel="text">
+        <p class="ed-hilfe">Reiter der Seite beginnen mit <code>## Titel</code>. Formeln: <code>$U = R\,I$</code> im Text,
+          <code>$$…$$</code> als eigener Absatz. <code>[[aufgaben]]</code> und <code>[[kurzfragen]]</code> zeigen, wo
+          Aufgaben und Kurzfragen stehen. Bild: <code>![Beschreibung](/static/img/uploads/name.png)</code>.</p>
+        <textarea class="ed-text mono" data-inhalt spellcheck="true" aria-label="Text der Seite (Markdown)"></textarea>
+        <div class="ed-kasten">
+          <h2>Bilder</h2>
+          <p class="ed-hilfe">PNG, JPEG, WebP oder SVG, höchstens 5 MB. SVG mit Skripten oder externen Verweisen wird abgelehnt.</p>
+          <label class="ed-feld"><span>Bild hochladen</span><input type="file" accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml" data-bild-datei></label>
+          <ul class="ed-bilder" data-bilder></ul>
+        </div>
+      </div>
+
+      <div role="tabpanel" data-panel="aufgaben" hidden>
+        <p class="ed-hilfe">Jede Aufgabe: Aufgabenstellung (Markdown), Lösungsschritte (Hinweis, Formeln, Erklärung) und
+          Antwortfelder (Sollwert, Toleranz in Prozent, Einheit).</p>
+        <div data-aufgaben></div>
+        <button type="button" class="knopf sekundaer" data-aktion="aufgabe-neu">Aufgabe hinzufügen</button>
+      </div>
+
+      <div role="tabpanel" data-panel="kurzfragen" hidden>
+        <p class="ed-hilfe">Je Frage mindestens zwei Antworten, genau eine ist richtig. Die Erklärung erscheint nach dem Prüfen.</p>
+        <div data-kurzfragen></div>
+        <button type="button" class="knopf sekundaer" data-aktion="kurzfrage-neu">Kurzfrage hinzufügen</button>
+      </div>
+
+      <div role="tabpanel" data-panel="einstellungen" hidden>
+        <div data-einstellungen class="ed-formular"></div>
+      </div>
+
+      <div role="tabpanel" data-panel="verlauf" hidden>
+        <p class="ed-hilfe">Jede Speicherung ist ein Commit. „In den Editor laden“ zeigt einen alten Stand zum Weiterbearbeiten,
+          „Zurücksetzen“ speichert ihn sofort als neuen Stand.</p>
+        <ol class="ed-verlauf" data-verlauf></ol>
+      </div>
+    </section>
+
+    <section data-ansicht="landkarte" hidden>
+      <h1>Landkarte der Module</h1>
+      <p class="ed-hilfe">Reihenfolge mit den Pfeilen ändern. Ein Thema kann erst „verfügbar“ sein, wenn seine Seite angelegt ist.</p>
+      <div data-landkarte></div>
+      <button type="button" class="knopf primaer" data-aktion="landkarte-speichern">Landkarte speichern</button>
+    </section>
+
+    <section data-ansicht="neu" hidden>
+      <h1 data-neu-titel>Neu anlegen</h1>
+      <div class="ed-formular" data-neu-formular></div>
+    </section>
+
+    <section data-ansicht="veroeffentlichen" hidden>
+      <h1>Veröffentlichen</h1>
+      <p class="ed-hilfe">Baut die Seite, führt alle Tests und alle Nachrechnungen (pruefung.py) aus und überträgt nur bei
+        grünem Ergebnis nach /var/www/sinelo. <span data-entwurf-regel></span></p>
+      <button type="button" class="knopf primaer" data-aktion="veroeffentlichen">Jetzt veröffentlichen</button>
+      <p class="ed-lauf" data-lauf-status role="status" aria-live="polite"></p>
+      <ol class="ed-protokoll" data-protokoll></ol>
+    </section>
+  </main>
+
+  <aside class="ed-vorschau" aria-label="Vorschau">
+    <div class="ed-vorschau-kopf">
+      <h2>Vorschau</h2>
+      <button type="button" class="knopf sekundaer" data-aktion="vorschau">Aktualisieren</button>
+      <a class="ed-klein" data-vorschau-tab href="#" target="_blank" rel="noopener" hidden>in neuem Tab</a>
+    </div>
+    <p class="ed-fehlerzeile" data-vorschau-fehler role="alert" hidden></p>
+    <!-- Vorschau ohne allow-same-origin: eigener, undurchsichtiger Ursprung; die Seite ist in sich geschlossen
+         (der Server setzt zusätzlich CSP "sandbox allow-scripts", das gilt auch im neuen Tab). -->
+    <iframe class="ed-rahmen" data-vorschau title="Vorschau der Seite" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+  </aside>
+</div>
+<div class="ed-meldung" data-meldung role="status" aria-live="polite" hidden></div>
+</body>
+</html>
