@@ -1,0 +1,30 @@
+{
+  "id": "rt-pt1-sprungantwort",
+  "modul": "regelungstechnik",
+  "thema": "pt1-sprungantwort",
+  "typ": ["erklaerseite", "simulation", "rechenuebung", "kurzfragen"],
+  "titel": {"de": "PT1-Glied: Sprungantwort"},
+  "pfad": ["Regelungstechnik", "Übertragungsglieder", "PT1-Glied"],
+  "kurzbeschreibung": {"de": "Wie ein Verzögerungsglied 1. Ordnung auf einen Sprung reagiert, und was die Zeitkonstante bedeutet."},
+  "lernziele": {
+    "de": [
+      "Du kannst die Sprungantwort eines PT1-Glieds im Bildbereich aufstellen und in den Zeitbereich zurücktransformieren.",
+      "Du kannst den Wert nach einer Zeitkonstante und die Zeit bis 95 % des Endwerts bestimmen.",
+      "Du erkennst am Diagramm, wie Verstärkung K und Zeitkonstante T die Kurve verändern."
+    ]
+  },
+  "modulbezug": {"de": "Passt zu: Grundlagen der Regelungstechnik (TU Braunschweig). Orientierung, kein Angebot der TU."},
+  "aufwand_min": 25,
+  "sprachen": ["de"],
+  "version": "0.1.0",
+  "aenderungsvermerk": {"0.1.0": "Erste Fassung."},
+  "council": {
+    "status": "nicht geprueft",
+    "hinweis": "Stufe 2 (pruefung.py) lokal grün; Stufe 1 (Playwright), Gutachter und Freigabe stehen aus."
+  },
+  "aufgabe": {
+    "K": 2.5,
+    "T": 0.8,
+    "u0": 2.0
+  }
+}
