@@ -13,7 +13,8 @@ def test_seiten_vorhanden(dist):
     for pfad in ("index.html", "de/index.html", "de/module/index.html", THEMA, "de/impressum/index.html",
                  "de/datenschutz/index.html", "de/lizenzen/index.html", "en/index.html",
                  "manifest.webmanifest", "sw.js", "static/css/tokens.css", "static/css/fonts.css",
-                 "static/vendor/katex/katex.min.js", "static/img/sinelo-logo-kopf.png"):
+                 "static/vendor/katex/katex.min.js", "static/img/sinelo-logo.svg", "static/img/sinelo-logo-gruen.svg",
+                 "static/img/sinelo-symbol.svg", "static/img/sinelo-symbol-192.png", "static/img/sinelo-symbol-512.png"):
         assert (dist / pfad).is_file(), pfad
 
 
@@ -83,6 +84,31 @@ def test_manifest_und_service_worker(dist):
     assert "__VERSION__" not in sw and "__URLS__" not in sw
     assert '"/de/regelungstechnik/pt1-sprungantwort/"' in sw
     assert '"/static/js/lp-plot.js"' in sw
+
+
+def test_logo_svgs_gueltig_ohne_text_und_symbol_quadratisch(dist):
+    import xml.etree.ElementTree as ET
+    brand = json.loads((WURZEL / "tokens.json").read_text(encoding="utf-8"))["color"]["tokens"]
+    brand = next(x["value"] for x in brand if x["name"] == "brand")
+    for name, vb in (("sinelo-logo", "0 0 2172 724"), ("sinelo-logo-gruen", "0 0 1536 1024"), ("sinelo-symbol", "0 0 512 512")):
+        text = (dist / f"static/img/{name}.svg").read_text(encoding="utf-8")
+        wurzel = ET.fromstring(text)
+        assert wurzel.get("viewBox") == vb, name
+        assert "<text" not in text and "<script" not in text and "style=" not in text, name
+        assert brand in text, name
+    vorlagen = (dist / "static/img/sinelo-symbol.svg").read_text(encoding="utf-8")
+    assert vorlagen.count("<rect") == 2
+
+
+def test_header_favicon_und_manifest_nutzen_svg(dist):
+    html = (dist / "de/index.html").read_text(encoding="utf-8")
+    assert 'src="/static/img/sinelo-logo.svg"' in html
+    assert 'href="/static/img/sinelo-symbol.svg"' in html
+    m = json.loads((dist / "manifest.webmanifest").read_text(encoding="utf-8"))
+    quellen = {i["src"] for i in m["icons"]}
+    assert "/static/img/sinelo-symbol.svg" in quellen and "/static/img/sinelo-symbol-512.png" in quellen
+    for i in m["icons"]:
+        assert (dist / i["src"].lstrip("/")).is_file()
 
 
 def test_impressum_und_datenschutz_haben_platzhalter(dist):
