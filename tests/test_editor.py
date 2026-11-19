@@ -164,8 +164,11 @@ def test_gueltiges_token_und_sicherheitskoepfe(umgebung):
     assert kopf["X-Content-Type-Options"] == "nosniff" and kopf["Cache-Control"] == "no-store"
     assert kopf["X-Frame-Options"] == "DENY"
     for pfad in ("/_editor/editor.js", "/_editor/editor.css", "/static/css/tokens.css", "/static/css/fonts.css",
-                 "/static/vendor/katex/katex.min.js", "/static/img/sinelo-logo.svg"):
+                 "/static/img/sinelo-logo.svg", "/static/fonts/nunito-sans-latin-400-normal.woff2"):
         assert umgebung.anfrage("GET", pfad)[0] == 200, pfad
+    # Skripte der Seite gibt es nur eingebettet in der Vorschau, nicht als eigene Adressen im Editor-Ursprung
+    for pfad in ("/static/js/lp-plot.js", "/static/vendor/katex/katex.min.js", "/artefakte/get/grundlagen/widget.js"):
+        assert umgebung.anfrage("GET", pfad)[0] == 404, pfad
 
 
 def test_falscher_host(umgebung):
@@ -324,7 +327,7 @@ def _seite(u, m="regelungstechnik", t="pt1-sprungantwort"):
 
 def test_speichern_erzeugt_commit(umgebung):
     d = _seite(umgebung)
-    alt = git(umgebung.repo, "rev-parse", "HEAD").strip()
+    alt = d["stand"]                     # letzter Commit, der diese Seite berührt hat
     d["aufgaben"]["aufgaben"][0]["schritte"][0]["hinweis"] = "Neuer Hinweis"
     neu = {"inhalt": d["inhalt"].replace("Ein PT1-Glied ist", "Ein PT1-Glied ist wirklich"),
            "aufgaben": d["aufgaben"], "kurzfragen": d["kurzfragen"], "stand": d["stand"],
@@ -374,6 +377,58 @@ def test_speichern_lehnt_ungueltiges_ab(umgebung, aenderung, fehlertext):
     assert git(umgebung.repo, "status", "--porcelain") == ""
 
 
+def test_speichern_fehler_nimmt_alles_zurueck(umgebung, monkeypatch):
+    d = _seite(umgebung)
+    o = umgebung.repo / "artefakte/regelungstechnik/pt1-sprungantwort"
+    vorher = {p.name: p.read_bytes() for p in o.iterdir() if p.is_file()}
+
+    def kaputt(*a, **k):
+        raise RuntimeError("git commit fehlgeschlagen")
+    monkeypatch.setattr(umgebung.app.repo, "_commit", kaputt)
+    code, _, _ = umgebung.anfrage("POST", "/api/seite/regelungstechnik/pt1-sprungantwort/speichern",
+                                  {"inhalt": d["inhalt"] + "\nNeu.\n", "stand": d["stand"]})
+    assert code == 500
+    assert {p.name: p.read_bytes() for p in o.iterdir() if p.is_file()} == vorher
+    assert git(umgebung.repo, "status", "--porcelain") == ""
+    monkeypatch.undo()
+    # neue Seite: bei Fehler bleibt kein halber Ordner zurück
+    monkeypatch.setattr(umgebung.app.repo, "_commit", kaputt)
+    assert umgebung.anfrage("POST", "/api/seite/neu", {"modul": "get", "thema": "halb", "titel": "Halb"})[0] == 500
+    assert not (umgebung.repo / "artefakte/get/halb").exists()
+    assert git(umgebung.repo, "status", "--porcelain") == ""
+
+
+def test_speichern_mit_fremden_aenderungen_und_ungueltiger_nachricht(umgebung):
+    d = _seite(umgebung)
+    o = umgebung.repo / "artefakte/regelungstechnik/pt1-sprungantwort"
+    code, _, body = umgebung.anfrage("POST", "/api/seite/regelungstechnik/pt1-sprungantwort/speichern",
+                                     {"inhalt": d["inhalt"] + "\nNeu.\n", "nachricht": ["x"]})
+    assert code == 400 and git(umgebung.repo, "status", "--porcelain") == ""
+    (o / "inhalt.de.md").write_text(d["inhalt"] + "\nvon Hand\n")
+    code, _, body = umgebung.anfrage("POST", "/api/seite/regelungstechnik/pt1-sprungantwort/speichern",
+                                     {"inhalt": d["inhalt"] + "\nNeu.\n"})
+    assert code == 409 and "außerhalb des Editors" in json.loads(body)["fehler"]
+    assert (o / "inhalt.de.md").read_text().endswith("von Hand\n")
+
+
+def test_zuruecksetzen_uebernimmt_keine_freigabe(umgebung):
+    o = umgebung.repo / "artefakte/regelungstechnik/pt1-sprungantwort"
+    meta = json.loads((o / "artefakt.json").read_text())
+    meta["council"]["status"] = "freigegeben"
+    (o / "artefakt.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n")
+    git(umgebung.repo, "-c", "user.name=c", "-c", "user.email=c@c", "commit", "-qam", "Council: freigegeben")
+    freigabe = git(umgebung.repo, "rev-parse", "HEAD").strip()
+    d = _seite(umgebung)
+    code, _, body = umgebung.anfrage("POST", "/api/seite/regelungstechnik/pt1-sprungantwort/speichern",
+                                     {"inhalt": d["inhalt"] + "\nNeu.\n", "stand": d["stand"]})
+    assert code == 200
+    assert json.loads((o / "artefakt.json").read_text())["council"]["status"] == "nicht geprueft"
+    code, _, body = umgebung.anfrage("POST", "/api/seite/regelungstechnik/pt1-sprungantwort/zuruecksetzen", {"commit": freigabe})
+    assert code == 200, body
+    assert json.loads((o / "artefakt.json").read_text())["council"]["status"] == "nicht geprueft"
+    assert "Neu." not in (o / "inhalt.de.md").read_text()
+
+
 def test_speichern_nur_auf_eingestelltem_zweig(umgebung):
     git(umgebung.repo, "switch", "-q", "-c", "claude/irgendwas")
     code, _, body = umgebung.anfrage("POST", "/api/seite/regelungstechnik/pt1-sprungantwort/speichern",
@@ -418,6 +473,8 @@ def test_neue_seite_modul_und_landkarte(umgebung):
 # ---------- Vorschau ----------
 
 def test_vorschau(umgebung):
+    import base64 as b64
+    import hashlib
     d = _seite(umgebung)
     teile = {"inhalt": d["inhalt"].replace("Ein PT1-Glied ist", "VORSCHAUTEXT ist"), "aufgaben": d["aufgaben"],
              "kurzfragen": d["kurzfragen"]}
@@ -427,10 +484,21 @@ def test_vorschau(umgebung):
     code, kopf, body = umgebung.anfrage("GET", url)
     assert code == 200
     html = body.decode()
-    assert "VORSCHAUTEXT" in html and "<lp-schritt" in html and 'href="/static/css/site.css"' in html
+    assert "VORSCHAUTEXT" in html and "<lp-schritt" in html and "<style>" in html
+    # in sich geschlossen: keine Datei wird nachgeladen
+    assert not re.search(r'(?:src|href)="/(?!de/|en/)', html), re.findall(r'(?:src|href)="/[^"]*"', html)[:5]
+    assert "url(/" not in html and "url(fonts/" not in html
     csp = kopf["Content-Security-Policy"]
+    assert "sandbox allow-scripts" in csp and "allow-same-origin" not in csp
     assert "frame-ancestors 'self'" in csp and "connect-src 'none'" in csp and "worker-src 'none'" in csp
-    assert "unsafe-inline" not in csp and kopf["X-Frame-Options"] == "SAMEORIGIN"
+    assert "unsafe-inline" not in csp and "'self'" not in csp.replace("frame-ancestors 'self'", "")
+    assert kopf["X-Frame-Options"] == "SAMEORIGIN"
+    # genau die eingebetteten Skripte sind per Prüfsumme erlaubt
+    skripte = re.findall(r"<script>(.*?)</script>", html, re.S)
+    assert len(skripte) >= 10 and not re.search(r"<script\b[^>]*\bsrc=", html)
+    for sk in skripte:
+        assert "'sha256-" + b64.b64encode(hashlib.sha256(sk.encode()).digest()).decode() + "'" in csp
+    assert html.count("'sha256-") >= len(skripte)          # gleiche CSP auch im <meta>
     # nichts gespeichert
     assert git(umgebung.repo, "status", "--porcelain") == ""
     # andere Person sieht die Vorschau nicht
@@ -441,8 +509,19 @@ def test_vorschau(umgebung):
     teile["inhalt"] = "## A\n\n<iframe></iframe>"
     code, _, body = umgebung.anfrage("POST", "/api/seite/regelungstechnik/pt1-sprungantwort/vorschau", teile)
     assert code == 400
-    assert umgebung.anfrage("GET", "/vorschau/gespeichert/get/grundlagen/")[0] == 200
-    assert umgebung.anfrage("GET", "/artefakte/get/grundlagen/widget.js")[0] == 200
+    code, kopf, body = umgebung.anfrage("GET", "/vorschau/gespeichert/get/grundlagen/")
+    assert code == 200 and "sandbox allow-scripts" in kopf["Content-Security-Policy"]
+    assert "DATEN-BEGINN" in body.decode()                   # widget.js eingebettet
+
+
+def test_vorschau_bild_eingebettet(umgebung):
+    png = b"\x89PNG\r\n\x1a\n" + b"x" * 20
+    r = json.loads(umgebung.anfrage("POST", "/api/bild", {"name": "b.png", "daten": base64.b64encode(png).decode()})[2])
+    d = _seite(umgebung)
+    teile = {"inhalt": d["inhalt"] + "\n\n![Bild](" + r["pfad"] + ")\n", "aufgaben": d["aufgaben"], "kurzfragen": d["kurzfragen"]}
+    url = json.loads(umgebung.anfrage("POST", "/api/seite/regelungstechnik/pt1-sprungantwort/vorschau", teile)[2])["url"]
+    html = umgebung.anfrage("GET", url)[2].decode()
+    assert 'src="data:image/png;base64,' + base64.b64encode(png).decode() + '"' in html
 
 
 # ---------- Veröffentlichen ----------

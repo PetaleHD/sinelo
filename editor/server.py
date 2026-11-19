@@ -33,7 +33,7 @@ from editor import konfig as konfig_modul  # noqa: E402
 from editor import bilder  # noqa: E402
 from editor.speicher import Eingabefehler, Konflikt, Repo  # noqa: E402
 from editor.veroeffentlichen import Veroeffentlicher  # noqa: E402
-from editor.vorschau import VORSCHAU_CSP, Vorschau  # noqa: E402
+from editor.vorschau import Vorschau  # noqa: E402
 from editor.zugang import Zugang  # noqa: E402
 
 MAX_JSON = 1024 * 1024
@@ -218,22 +218,25 @@ class Anfrage(BaseHTTPRequestHandler):
             seite = app.vorschau.hole(m.group(1), claims.get("email") or claims.get("sub"))
             if seite is None:
                 return self.fehler(404, "Vorschau abgelaufen, bitte neu erzeugen")
-            return self.sende(200, seite.encode(), "text/html; charset=utf-8", csp=VORSCHAU_CSP + "; frame-ancestors 'self'",
-                              rahmen="SAMEORIGIN")
+            return self.vorschau_senden(*seite)
         m = re.fullmatch(r"/vorschau/gespeichert/([a-z0-9-]{1,50})/([a-z0-9-]{1,50})/", pfad)
         if m:
             try:
                 seite = app.vorschau.gespeichert(*m.groups())
             except (artefakt_daten.Datenfehler, mini_md.UnsicheresHTML) as e:
                 return self.fehler(400, str(e))
-            return self.sende(200, seite.encode(), "text/html; charset=utf-8", csp=VORSCHAU_CSP + "; frame-ancestors 'self'",
-                              rahmen="SAMEORIGIN")
+            return self.vorschau_senden(*seite)
         datei = app.vorschau.datei(pfad)
         if datei:
             body, typ = datei
             csp = DATEN_CSP if typ.startswith("image/") else "default-src 'none'; frame-ancestors 'none'"
             return self.sende(200, body, typ, csp=csp)
         self.fehler(404, "Unbekannte Adresse")
+
+    def vorschau_senden(self, seite, csp):
+        """Vorschau: eigener, undurchsichtiger Ursprung (sandbox ohne allow-same-origin), nur im Editor einbettbar."""
+        return self.sende(200, seite.encode(), "text/html; charset=utf-8",
+                          csp=csp + "; frame-ancestors 'self'; sandbox allow-scripts", rahmen="SAMEORIGIN")
 
     # ---------- POST ----------
 

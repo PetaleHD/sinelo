@@ -129,10 +129,9 @@
       <a class="ed-klein" data-vorschau-tab href="#" target="_blank" rel="noopener" hidden>in neuem Tab</a>
     </div>
     <p class="ed-fehlerzeile" data-vorschau-fehler role="alert" hidden></p>
-    <!-- Eigene Vorschau-Route mit der CSP der Seite (keine Inline-Skripte, connect-src 'none', kein Service Worker).
-         allow-same-origin ist nötig, damit Stile, Skripte und Schriften hinter Cloudflare Access laden;
-         die übrigen Sandbox-Grenzen (keine Formulare, Pop-ups, Navigation des Editors) bleiben. -->
-    <iframe class="ed-rahmen" data-vorschau title="Vorschau der Seite" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
+    <!-- Vorschau ohne allow-same-origin: eigener, undurchsichtiger Ursprung; die Seite ist in sich geschlossen
+         (der Server setzt zusätzlich CSP "sandbox allow-scripts", das gilt auch im neuen Tab). -->
+    <iframe class="ed-rahmen" data-vorschau title="Vorschau der Seite" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
   </aside>
 </div>
 <div class="ed-meldung" data-meldung role="status" aria-live="polite" hidden></div>

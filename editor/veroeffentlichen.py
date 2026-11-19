@@ -48,7 +48,9 @@ class Veroeffentlicher:
         for p in sorted((self.wurzel / "artefakte").glob("*/*/pruefung.py")):
             liste.append((f"Nachrechnung {p.parent.parent.name}/{p.parent.name}", [py, "-I", str(p)], k["zeit_pruefung"]))
         ziel = str(Path(k["ziel"])) + "/"
-        liste.append(("Übertragen (rsync)", ["rsync", "-a", "--delete", "--exclude", "_headers", "dist/", ziel],
+        # --delay-updates/--delete-delay: neue Dateien erst am Ende an ihren Platz, Löschen ganz zum Schluss
+        liste.append(("Übertragen (rsync)", ["rsync", "-a", "--delete", "--delete-delay", "--delay-updates",
+                                             "--exclude", "_headers", "dist/", ziel],
                       k["zeit_rsync"]))
         return liste
 

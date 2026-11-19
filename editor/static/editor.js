@@ -14,7 +14,10 @@
     geaendert: false,
     landkarte: null,
     vorschauTimer: null,
-    laufTimer: null
+    laufTimer: null,
+    ladeNr: 0,              // jede Seitenauswahl zählt hoch; ältere Antworten werden verworfen
+    revision: 0,            // jede Eingabe zählt hoch; nach dem Speichern nur übernehmen, wenn unverändert
+    beschaeftigt: false     // Laden oder Speichern läuft: keine zweite Schreibaktion
   };
   var STATUS_TEXT = { 'nicht geprueft': 'Entwurf', 'im council': 'im Council', 'freigegeben': 'freigegeben' };
 
@@ -65,6 +68,7 @@
 
   function geaendert(ja) {
     z.geaendert = ja;
+    if (ja) { z.revision += 1; }
     $('[data-geaendert]').hidden = !ja;
     if (ja) { vorschauBald(); }
   }
@@ -168,14 +172,19 @@
 
   function oeffneSeite(modul, thema) {
     if (!verwerfenOk()) { return; }
-    z.seite = { modul: modul, thema: thema };
-    api('GET', seitePfad()).then(function (d) {
+    var nr = ++z.ladeNr;
+    z.beschaeftigt = true;
+    api('GET', '/api/seite/' + modul + '/' + thema).then(function (d) {
+      if (nr !== z.ladeNr) { return; }              /* inzwischen andere Seite gewählt */
+      z.seite = { modul: modul, thema: thema };       /* Kennung und Daten gemeinsam übernehmen */
       setzeDaten(d, d.stand);
       ansicht('seite');
       zeichneListe();
       reiter('text');
       vorschau();
-    }).catch(function (e) { melde(e.message, 'fehler'); });
+    }).catch(function (e) { melde(e.message, 'fehler'); }).then(function () {
+      if (nr === z.ladeNr) { z.beschaeftigt = false; }
+    });
   }
 
   function setzeDaten(d, stand) {
@@ -330,15 +339,25 @@
   /* ---------- Speichern, Vorschau ---------- */
 
   function speichern() {
-    if (!z.seite) { return; }
+    if (!z.seite || z.beschaeftigt) { return; }
+    var seite = z.seite, nr = z.ladeNr, revision = z.revision, pfad = seitePfad();
     var d = teile();
     d.stand = z.daten.stand;
     d.nachricht = $('[data-nachricht]').value.trim();
-    api('POST', seitePfad() + '/speichern', d).then(function (r) {
+    z.beschaeftigt = true;
+    api('POST', pfad + '/speichern', d).then(function (r) {
       melde(r.commit ? 'Gespeichert (Commit ' + r.commit.slice(0, 9) + ').' : 'Keine Änderung.', 'ok');
+      if (nr !== z.ladeNr || z.seite !== seite) { return null; }
       $('[data-nachricht]').value = '';
-      return api('GET', seitePfad()).then(function (neu) { setzeDaten(neu, neu.stand); ladeUebersicht(); vorschau(); });
-    }).catch(function (e) { melde(e.message, 'fehler'); });
+      if (z.revision !== revision) {                 /* während des Speicherns weitergeschrieben: Eingaben behalten */
+        z.daten.stand = r.stand;
+        return null;
+      }
+      return api('GET', pfad).then(function (neu) {
+        if (nr !== z.ladeNr || z.revision !== revision) { z.daten.stand = neu.stand; return; }
+        setzeDaten(neu, neu.stand); ladeUebersicht(); vorschau();
+      });
+    }).catch(function (e) { melde(e.message, 'fehler'); }).then(function () { z.beschaeftigt = false; });
   }
 
   function vorschauBald() {
@@ -349,7 +368,9 @@
   function vorschau() {
     if (!z.seite || !z.daten) { return; }
     var fehler = $('[data-vorschau-fehler]');
+    var nr = z.ladeNr;
     api('POST', seitePfad() + '/vorschau', teile()).then(function (r) {
+      if (nr !== z.ladeNr) { return; }
       fehler.hidden = true;
       $('[data-vorschau]').src = r.url;
       var tab = $('[data-vorschau-tab]');
@@ -366,7 +387,9 @@
   function ladeVerlauf() {
     var wurzel = $('[data-verlauf]');
     leeren(wurzel);
-    api('GET', seitePfad() + '/verlauf').then(function (r) {
+    var nr = z.ladeNr, pfad = seitePfad();
+    api('GET', pfad + '/verlauf').then(function (r) {
+      if (nr !== z.ladeNr) { return; }
       r.verlauf.forEach(function (v, i) {
         var zeit = new Date(v.zeit);
         var li = el('li', { klasse: 'ed-verlauf-eintrag' }, [
@@ -377,7 +400,8 @@
           li.appendChild(el('div', { klasse: 'ed-zeilenknoepfe' }, [
             knopf('In den Editor laden', function () {
               if (!verwerfenOk()) { return; }
-              api('GET', seitePfad() + '/stand/' + v.commit).then(function (alt) {
+              api('GET', pfad + '/stand/' + v.commit).then(function (alt) {
+                if (nr !== z.ladeNr) { return; }
                 var stand = z.daten.stand;
                 setzeDaten({ meta: alt.meta || z.daten.meta, inhalt: alt.inhalt, aufgaben: alt.aufgaben, kurzfragen: alt.kurzfragen, widget: z.daten.widget }, stand);
                 geaendert(true); reiter('text');
@@ -386,7 +410,8 @@
             }),
             knopf('Zurücksetzen', function () {
               if (!window.confirm('Seite auf diesen Stand zurücksetzen? Das wird sofort als neuer Commit gespeichert.')) { return; }
-              api('POST', seitePfad() + '/zuruecksetzen', { commit: v.commit }).then(function () {
+              if (nr !== z.ladeNr || z.beschaeftigt) { return; }
+              api('POST', pfad + '/zuruecksetzen', { commit: v.commit }).then(function () {
                 melde('Zurückgesetzt.', 'ok');
                 z.geaendert = false;
                 oeffneSeite(z.seite.modul, z.seite.thema);

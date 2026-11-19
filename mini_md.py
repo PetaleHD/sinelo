@@ -96,6 +96,8 @@ class _Saeuberer(HTMLParser):
             teile.append(f" {name}" if wert is None else f' {name}="{_attr_wert(wert)}"')
         if tag == "img" and "alt" not in gesehen:
             raise UnsicheresHTML("Bild ohne alt-Text")
+        if tag == "button" and "type" not in gesehen:
+            raise UnsicheresHTML('Knöpfe nur mit type="button"')
         return "".join(teile)
 
     def handle_starttag(self, tag, attrs):
@@ -142,8 +144,13 @@ def saeubere_html(text, mathe=True, nur_inline=False):
     """HTML-Stück prüfen und sauber neu schreiben. mathe: $…$ in Textknoten zu <lp-formel>.
     nur_inline: nur Auszeichnung ohne Attribute (INLINE_ELEMENTE), z. B. für Beschriftungen."""
     p = _Saeuberer(mathe, INLINE_ELEMENTE if nur_inline else None)
-    p.feed(text)
-    p.close()
+    try:
+        p.feed(text)
+        p.close()
+    except UnsicheresHTML:
+        raise
+    except Exception as e:   # z. B. AssertionError des Parsers bei kaputten Deklarationen
+        raise UnsicheresHTML(f"HTML nicht lesbar ({type(e).__name__})")
     if p.rawdata:
         raise UnsicheresHTML("HTML unvollständig (Tag nicht geschlossen)")
     if p.offen:

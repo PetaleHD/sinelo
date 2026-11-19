@@ -13,6 +13,7 @@ import json
 import os
 import re
 import subprocess
+import tempfile
 import threading
 from pathlib import Path
 
@@ -75,13 +76,19 @@ class Repo:
     # ---------- Pfade ----------
 
     def _innerhalb(self, pfad, basis):
-        """Pfad muss nach dem Auflösen unter basis liegen und darf kein Symlink sein."""
+        """Pfad muss nach dem Auflösen unter basis liegen; weder er noch basis oder ein Ordner dazwischen
+        darf ein Symlink sein (basis muss selbst unverändert im Repo liegen)."""
+        pfad, basis = Path(pfad), Path(basis)
+        if Path(os.path.realpath(basis)) != basis or Path(os.path.realpath(self.wurzel)) != self.wurzel:
+            raise Eingabefehler("Repo-Ordner über symbolische Verweise ist nicht erlaubt")
         echt = Path(os.path.realpath(pfad))
-        basis_echt = Path(os.path.realpath(basis))
-        if echt != basis_echt and basis_echt not in echt.parents:
+        if echt != basis and basis not in echt.parents:
             raise Eingabefehler("Pfad außerhalb des erlaubten Bereichs")
-        if pfad.is_symlink():
-            raise Eingabefehler("Symbolische Verweise sind nicht erlaubt")
+        teil = pfad
+        while teil != basis and basis in teil.parents:
+            if teil.is_symlink():
+                raise Eingabefehler("Symbolische Verweise sind nicht erlaubt")
+            teil = teil.parent
         return pfad
 
     def ordner(self, modul, thema, muss_existieren=True):
@@ -100,8 +107,9 @@ class Repo:
         env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": os.environ.get("HOME", str(Path.home())),
                "LANG": "C.UTF-8", "GIT_TERMINAL_PROMPT": "0", "GIT_CONFIG_NOSYSTEM": "1"}
         env.update(umgebung or {})
-        r = subprocess.run(["git", "-C", str(self.wurzel), *args], capture_output=True, text=True,
-                           timeout=GIT_ZEIT, env=env, shell=False)
+        # keine Hooks: auch Hooks nach dem Commit (post-commit) laufen nicht mit
+        r = subprocess.run(["git", "-C", str(self.wurzel), "-c", "core.hooksPath=/dev/null", *args],
+                           capture_output=True, text=True, timeout=GIT_ZEIT, env=env, shell=False)
         if pruefen and r.returncode != 0:
             raise RuntimeError(f"git {args[0]} fehlgeschlagen: {r.stderr.strip()[:500]}")
         return r.stdout
@@ -129,6 +137,45 @@ class Repo:
                "GIT_COMMITTER_NAME": "Sinelo-Editor", "GIT_COMMITTER_EMAIL": mail}
         self.git("commit", "-q", "--no-verify", "-m", nachricht[:200], "--", *rel, umgebung=umg)
         return self.git("rev-parse", "HEAD").strip()
+
+    def _aendern(self, dateien, nachricht, wer):
+        """Schreibt dateien {Pfad: Text oder Bytes} und committet sie als Einheit.
+        Vorher: Zweig, keine fremden ungespeicherten Änderungen an diesen Pfaden. Schlägt etwas fehl,
+        werden Dateien und Index auf den vorherigen Stand zurückgesetzt."""
+        self._zweig_pruefen()
+        pfade = list(dateien)
+        rel = [self.rel(p) for p in pfade]
+        if self.git("status", "--porcelain", "--untracked-files=all", "--", *rel).strip():
+            raise Konflikt("An diesen Dateien gibt es Änderungen außerhalb des Editors. Bitte zuerst im Repo klären.")
+        vorher = {p: (p.read_bytes() if p.is_file() else None) for p in pfade}
+        neue_ordner = []
+        try:
+            for p, inhalt in dateien.items():
+                q = p.parent
+                while not q.exists():               # fehlende Ordner merken, um sie bei Fehlern zu entfernen
+                    neue_ordner.append(q)
+                    q = q.parent
+                p.parent.mkdir(parents=True, exist_ok=True)
+                if vorher[p] is None or vorher[p] != (inhalt if isinstance(inhalt, bytes) else inhalt.encode("utf-8")):
+                    self._schreibe(p, inhalt)
+            return self._commit(pfade, nachricht, wer)
+        except BaseException:
+            self.git("reset", "-q", "--", *rel, pruefen=False)
+            for p, alt in vorher.items():
+                try:
+                    if alt is None:
+                        if p.is_file() and not p.is_symlink():
+                            p.unlink()
+                    elif p.read_bytes() != alt:
+                        self._schreibe(p, alt)
+                except OSError:
+                    pass
+            for o in sorted(set(neue_ordner), key=lambda x: len(x.parts), reverse=True):
+                try:
+                    o.rmdir()
+                except OSError:
+                    pass
+            raise
 
     def stand(self, modul, thema):
         """Kennung des letzten Commits der Seite (für die Konflikterkennung beim Speichern)."""
@@ -237,21 +284,32 @@ class Repo:
     # ---------- Schreiben ----------
 
     def _schreibe(self, pfad, text):
-        """Atomar schreiben (temporäre Datei im selben Ordner, dann umbenennen)."""
-        tmp = pfad.with_name(f".{pfad.name}.editor-tmp")
-        if isinstance(text, bytes):
-            tmp.write_bytes(text)
-        else:
-            tmp.write_text(text, encoding="utf-8")
-        os.replace(tmp, pfad)
+        """Atomar schreiben: neue temporäre Datei mit Zufallsnamen (exklusiv angelegt) im selben Ordner,
+        dann umbenennen. Ein vorhandener Symlink am Ziel wird ersetzt, nie verfolgt."""
+        daten = text if isinstance(text, bytes) else text.encode("utf-8")
+        fd, tmp = tempfile.mkstemp(prefix=f".{pfad.name}.", suffix=".editor-tmp", dir=pfad.parent)
+        try:
+            with os.fdopen(fd, "wb") as f:
+                f.write(daten)
+            os.chmod(tmp, 0o644 if pfad.suffix != ".py" else 0o755)
+            os.replace(tmp, pfad)
+        except BaseException:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise
 
     def speichere(self, modul, thema, teile, wer):
         with self.gesperrt():
             self._zweig_pruefen()
             o = self.ordner(modul, thema)
-            stand = teile.get("stand")
+            stand = teile.get("stand") if isinstance(teile, dict) else None
             if stand is not None and stand != self.stand(modul, thema):
                 raise Konflikt("Die Seite wurde inzwischen anders geändert. Bitte neu laden.")
+            nachricht = teile.get("nachricht") if isinstance(teile, dict) else None
+            if nachricht is not None and (not isinstance(nachricht, str) or len(nachricht) > 200):
+                raise Eingabefehler("Beschreibung der Änderung: Text bis 200 Zeichen")
             neu = self.pruefe_teile(modul, thema, teile)
             meta = {k: v for k, v in neu["meta"].items() if not k.startswith("_")}
             alt_meta = json.loads((o / "artefakt.json").read_text(encoding="utf-8"))
@@ -264,14 +322,10 @@ class Repo:
                 o / "kurzfragen.json": _json_text(neu["kurzfragen"]),
                 o / "artefakt.json": _json_text(meta),
             }
-            for p, text in dateien.items():
+            for p in dateien:
                 self._innerhalb(p, self.artefakte)
-                if not p.exists() or p.read_text(encoding="utf-8") != text:
-                    self._schreibe(p, text)
-            nachricht = teile.get("nachricht") or f"Editor: {meta['titel']['de']} bearbeitet"
-            if not isinstance(nachricht, str):
-                raise Eingabefehler("Nachricht: Text erwartet")
-            commit = self._commit(list(dateien), re.sub(r"[\r\n]+", " ", nachricht), wer)
+            text = re.sub(r"[\x00-\x1f]+", " ", nachricht or "").strip() or f"Editor: {meta['titel']['de']} bearbeitet"
+            commit = self._aendern(dateien, text, wer)
             return {"commit": commit, "stand": self.stand(modul, thema)}
 
     def verlauf(self, modul, thema, anzahl=50):
@@ -298,29 +352,30 @@ class Repo:
         return teile
 
     def zuruecksetzen(self, modul, thema, commit, wer):
-        """Stellt die Seite auf den Stand eines früheren Commits und committet das als neue Änderung."""
+        """Stellt die Seite auf den Stand eines früheren Commits und committet das als neue Änderung.
+        Der Freigabestatus wird dabei nie übernommen: eine zurückgesetzte Seite ist wieder Entwurf."""
         with self.gesperrt():
             self._zweig_pruefen()
             alt = self.stand_von(modul, thema, commit)
             o = self.ordner(modul, thema)
-            dateien = []
-            for datei, schluessel in (("inhalt.de.md", "inhalt"), ("aufgaben.json", "aufgaben"),
-                                      ("kurzfragen.json", "kurzfragen"), ("artefakt.json", "meta")):
-                wert = alt[schluessel]
-                if wert is None or wert == "":
-                    continue          # gab es damals nicht: aktuellen Stand lassen
-                p = o / datei
-                self._innerhalb(p, self.artefakte)
-                self._schreibe(p, wert if isinstance(wert, str) else _json_text(wert))
-                dateien.append(p)
+            jetzt = artefakt_daten.lade(o)
+            ziel = {k: (alt[k] if alt[k] not in (None, "") else jetzt[k]) for k in ("inhalt", "aufgaben", "kurzfragen", "meta")}
+            ziel["meta"] = copy.deepcopy(ziel["meta"])
+            if ziel["meta"].get("council", {}).get("status") == "freigegeben":
+                ziel["meta"]["council"]["status"] = "nicht geprueft"
             try:
-                d = artefakt_daten.lade(o)
-                artefakt_daten.abschnitte_html(d["inhalt"], d["aufgaben"], d["kurzfragen"])
-            except (artefakt_daten.Datenfehler, mini_md.UnsicheresHTML, ValueError) as e:
-                # alter Stand passt nicht zum heutigen Format: zurück auf HEAD
-                self.git("checkout", "HEAD", "--", *[self.rel(p) for p in dateien], pruefen=False)
+                artefakt_daten.abschnitte_html(ziel["inhalt"], ziel["aufgaben"], ziel["kurzfragen"])
+            except (artefakt_daten.Datenfehler, mini_md.UnsicheresHTML, ValueError, KeyError, TypeError) as e:
                 raise Eingabefehler(f"Dieser Stand passt nicht mehr zum heutigen Format: {e}")
-            return {"commit": self._commit(dateien, f"Editor: Seite {modul}/{thema} auf Stand {commit[:9]} zurückgesetzt", wer),
+            dateien = {
+                o / "inhalt.de.md": ziel["inhalt"],
+                o / "aufgaben.json": _json_text(ziel["aufgaben"]),
+                o / "kurzfragen.json": _json_text(ziel["kurzfragen"]),
+                o / "artefakt.json": _json_text(ziel["meta"]),
+            }
+            for p in dateien:
+                self._innerhalb(p, self.artefakte)
+            return {"commit": self._aendern(dateien, f"Editor: Seite {modul}/{thema} auf Stand {commit[:9]} zurückgesetzt", wer),
                     "stand": self.stand(modul, thema)}
 
     # ---------- Module, Landkarte, neue Seiten ----------
@@ -385,8 +440,8 @@ class Repo:
                         m["themen"] = [{k: t.get(k) for k in ("id", "titel", "status")} if isinstance(t, dict) else t
                                        for t in m["themen"]]
             self._pruefe_module(sauber)
-            self._schreibe(pfad, _json_text(sauber))
-            return {"commit": self._commit([pfad], "Editor: Landkarte der Module geändert", wer),
+            commit = self._aendern({pfad: _json_text(sauber)}, "Editor: Landkarte der Module geändert", wer)
+            return {"commit": commit,
                     "stand": self.git("log", "-1", "--format=%H", "--", self.rel(pfad)).strip()}
 
     def module_stand(self):
@@ -403,8 +458,8 @@ class Repo:
                                     "status": "in Vorbereitung", "themen": []})
             self._pruefe_module(daten)
             pfad = self.inhalt / "module.json"
-            self._schreibe(pfad, _json_text(daten))
-            return {"commit": self._commit([pfad], f"Editor: Modul {mid} angelegt", wer)}
+            self._innerhalb(pfad, self.inhalt)
+            return {"commit": self._aendern({pfad: _json_text(daten)}, f"Editor: Modul {mid} angelegt", wer)}
 
     def neue_seite(self, felder, wer):
         with self.gesperrt():
@@ -427,8 +482,6 @@ class Repo:
             meta = json.loads((vorlagen / "artefakt.json").read_text(encoding="utf-8"))
             meta.update(id=f"{mid}-{tid}", modul=mid, thema=tid, titel={"de": titel},
                         pfad=[modul["titel"].split(" – ")[0], titel])
-            o.mkdir(parents=True)
-            self._innerhalb(o, self.artefakte)
             dateien = {
                 o / "artefakt.json": _json_text(meta),
                 o / "inhalt.de.md": (vorlagen / "inhalt.de.md").read_text(encoding="utf-8"),
@@ -436,15 +489,13 @@ class Repo:
                 o / "kurzfragen.json": _json_text(artefakt_daten.LEER_KURZFRAGEN),
                 o / "pruefung.py": (vorlagen / "pruefung.py").read_text(encoding="utf-8"),
             }
-            for p, text in dateien.items():
-                self._schreibe(p, text)
-            os.chmod(o / "pruefung.py", 0o755)
             eintrag = next((t for t in modul["themen"] if t["id"] == tid), None)
             if eintrag is None:
                 modul["themen"].append({"id": tid, "titel": titel, "status": "in Vorbereitung"})
             mpfad = self.inhalt / "module.json"
-            self._schreibe(mpfad, _json_text(daten))
-            return {"commit": self._commit(list(dateien) + [mpfad], f"Editor: Seite {mid}/{tid} angelegt", wer)}
+            self._innerhalb(mpfad, self.inhalt)
+            dateien[mpfad] = _json_text(daten)
+            return {"commit": self._aendern(dateien, f"Editor: Seite {mid}/{tid} angelegt", wer)}
 
     # ---------- Bilder ----------
 
@@ -470,11 +521,9 @@ class Repo:
             if not UPLOAD_NAME.match(datei):
                 raise Eingabefehler("Ungültiger Dateiname")
             self._innerhalb(ziel, self.uploads)
-            # exklusiv anlegen: nie eine vorhandene Datei überschreiben
-            fd = os.open(ziel, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
-            with os.fdopen(fd, "wb") as f:
-                f.write(inhalt)
-            commit = self._commit([ziel], f"Editor: Bild {datei} hochgeladen", wer)
+            if ziel.exists() or ziel.is_symlink():          # nie eine vorhandene Datei überschreiben
+                raise Konflikt("Bild gibt es schon")
+            commit = self._aendern({ziel: inhalt}, f"Editor: Bild {datei} hochgeladen", wer)
             return {"name": datei, "pfad": f"/static/img/uploads/{datei}", "commit": commit}
 
     def bild_datei(self, name):

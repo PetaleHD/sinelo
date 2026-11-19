@@ -129,11 +129,17 @@ nichts ausgeliefert, auch keine statischen Dateien. Host-Header-Prüfung. Schrei
 JSON, CSRF-Token (an die Person gebunden) und Größenlimit. Strenge Namensmuster und Auflösen der Pfade (keine Traversal,
 keine Symlinks); geschrieben wird nur in `artefakte/`, `inhalt/module.json` und `static/img/uploads/`. Git ohne Shell mit
 Argumentliste und Zeitlimit. Antworten mit CSP ohne Inline-Skripte, `frame-ancestors 'none'`, `nosniff`, `no-store`.
-Die Vorschau ist eine eigene Route mit der CSP der Seite plus `connect-src 'none'` und `worker-src 'none'`, nur im Editor
-einbettbar; der Rahmen hat `sandbox="allow-scripts allow-same-origin"`, weil Stile, Schriften und Skripte sonst nicht durch
-Cloudflare Access kämen (Schriften laden immer mit CORS ohne Cookie). Der Inhalt bleibt durch die CSP ohne Inline-Skripte
-und den abgedichteten Markdown-Umsetzer geschützt. Dienst gehärtet (`ProtectSystem=strict`, Schreiben nur Repo und
-`/var/www/sinelo`, `NoNewPrivileges`, `PrivateTmp`, Syscall-Filter, Speichergrenze).
+Die Vorschau ist eine eigene Route mit CSP `sandbox allow-scripts` (eigener, undurchsichtiger Ursprung, auch im neuen
+Tab; der Rahmen im Editor hat `sandbox="allow-scripts"` ohne `allow-same-origin`): Skripte der Vorschau erreichen weder
+das DOM noch die Schnittstellen des Editors. Weil ein solches Dokument hinter Cloudflare Access nichts nachladen kann,
+ist die Vorschau in sich geschlossen (CSS, Schriften, Bilder, Skripte der Seite eingebettet, etwa 1 MB); die CSP erlaubt
+genau diese Skripte und Stile über SHA-256-Prüfsummen, dazu `connect-src 'none'`, `worker-src 'none'`.
+Dienst gehärtet: vom Home-Verzeichnis nur Repo und
+`~/.config/sinelo-editor` sichtbar (`ProtectHome=tmpfs` mit Bind-Mounts), Programmcode, Git-Hooks und
+Git-Konfiguration schreibgeschützt, Schreiben nur Repo-Inhalte und `/var/www/sinelo`, `NoNewPrivileges`, `PrivateTmp`,
+Syscall-Filter, Speichergrenze. Git ohne Hooks (`core.hooksPath=/dev/null`). Schreibvorgänge sind Transaktionen:
+schlägt der Commit fehl, werden Dateien und Index zurückgesetzt; Dateien mit fremden ungespeicherten Änderungen
+werden nicht angefasst.
 
 Einstellungen (optional) in `~/.config/sinelo-editor/konfig.json`, Schlüssel und Standardwerte in `editor/konfig.py`
 (z. B. `"erlaubte_emails": ["…"]`, `"zweig": "main"`, `"entwuerfe_veroeffentlichen": true`).
