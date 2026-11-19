@@ -9,6 +9,8 @@ Stand: Entwurf, nichts veröffentlicht. Kein Angebot der TU Braunschweig.
 ```
 build.py                  Python-Build (Jinja2): Vorlagen + Inhalte -> dist/
 mini_md.py                kleiner Markdown-Umsetzer für Artefakt-Texte
+artefakt_daten.py         Aufgaben/Kurzfragen als Daten: Schema, Prüfung, HTML der Bausteine
+editor/                   Web-Editor (Abschnitt „Editor“), Dienst sinelo-editor
 tokens.json               Design System „Lehrbuch Dunkelgrün“ (verbindlich)
 tools/tokens_css.py       erzeugt tokens.css aus tokens.json
 tools/logo_verkleinern.py verkleinert die Logos für das Web (reines Python, nur Skalieren; nicht mehr im Einsatz, seit das Logo als SVG vorliegt)
@@ -23,7 +25,8 @@ static/img/               Logo als SVG (sinelo-logo.svg für die Kopfleiste, sin
                           die älteren verkleinerten PNGs (sinelo-logo-kopf.png, sinelo-logo-gruen.png) werden nicht mehr verwendet
 vendor/                   KaTeX 0.16.11 und Schriften (Nunito Sans, Source Code Pro) lokal, mit Lizenzen
 inhalt/module.json        Modulübersicht (Landkarte)
-artefakte/<modul>/<thema>/  Artefakt-Format: artefakt.json, inhalt.de.md, widget.js, pruefung.py
+artefakte/<modul>/<thema>/  Artefakt-Format: artefakt.json, inhalt.de.md, aufgaben.json, kurzfragen.json,
+                          pruefung.py, widget.js (nur bei Simulationen)
                           Module: regelungstechnik (1 Thema), get (5 Seiten, siehe „GET-Modul“)
 tests/                    pytest für Build, tokens.css, CSP-Tauglichkeit, Kontraste
 ```
@@ -68,10 +71,24 @@ Die Seite erwartet die Wurzel einer Domain (absolute Pfade wie `/static/...`), d
 
 ## Neues Artefakt anlegen
 
-Ordner `artefakte/<modul>/<thema>/` mit `artefakt.json`, `inhalt.de.md`, `widget.js`, `pruefung.py` anlegen,
-das Thema in `inhalt/module.json` auf „verfuegbar“ setzen, `python3 build.py`. Im Markdown: `## Reitername` teilt in Reiter,
-`$…$` und `$$…$$` sind Formeln, Bausteine `<lp-…>` stehen als eigene Blöcke (durch Leerzeile getrennt).
+Am einfachsten im Editor („Neue Seite“). Von Hand: Ordner `artefakte/<modul>/<thema>/` mit `artefakt.json`, `inhalt.de.md`,
+`aufgaben.json`, `kurzfragen.json` und `pruefung.py` anlegen (Vorlagen in `editor/vorlagen/`), `widget.js` nur für
+Simulationen, das Thema in `inhalt/module.json` auf „verfuegbar“ setzen, `python3 build.py`.
+Im Markdown: `## Reitername` teilt in Reiter, `$…$` und `$$…$$` sind Formeln, `[[aufgaben]]` und `[[kurzfragen]]` setzen
+Aufgaben und Kurzfragen ein, Bilder mit `![Alt](/static/img/uploads/name.png)`. HTML-Blöcke (z. B. `<div class="sim">` mit
+`<lp-regler>`, `<lp-plot>`, Tabellen) sind nur mit erlaubten Elementen und Attributen möglich (Liste in `mini_md.py`);
+`<script>`, `style`, `on…`-Attribute, `javascript:`-Links, Kommentare und `<lp-schritt>`/`<lp-eingabe>`/`<lp-kurzfrage>`
+direkt im Text brechen den Build mit einer Meldung ab. Links nur http(s), relativ oder Anker.
 Artefakte nutzen nur Tokens (Test `test_keine_festen_farben_in_stil_und_skripten`).
+
+**Aufgaben und Kurzfragen als Daten** (`artefakt_daten.py`):
+`aufgaben.json` = `{"aufgaben": [{"titel", "text" (Markdown), "schritte": [{"titel", "hinweis", "offen", "formeln": [TeX],
+"erklaerung" (Markdown)}], "antworten": [{"beschriftung" (<i>, <sub>, <sup>, $…$), "richtig", "toleranz" (%), "einheit",
+"hinweis_falsch"}]}]}`, `kurzfragen.json` = `{"fragen": [{"frage", "optionen": [...], "richtig" (Index), "erklaerung"}]}`.
+Daraus entstehen `<lp-schritt>`, `<lp-eingabe>` und `<lp-kurzfrage>`; die Auswertung der Kurzfragen macht `static/js/kurzfragen.js`.
+Die `pruefung.py` lesen die Sollwerte aus `aufgaben.json` und gleichen Zahlen gegen den gebauten Seitentext ab
+(`artefakt_daten.seitentext()`). Der Bestand (PT1 und fünf GET-Seiten) wurde mit `tools/aufgaben_migrieren.py`
+umgestellt; die Seiten sind byte-gleich bis auf das zusätzliche Skript (Test `test_migration_gibt_gleiche_seiten`).
 
 ## GET-Modul
 
@@ -82,6 +99,64 @@ sind übernommen, Aufgaben, Zahlen und Texte sind neu. Alle Seiten tragen `"orig
 Einschätzung) und sind als Entwurf gekennzeichnet. Ihre `pruefung.py` rechnet jede Zahl auf einem zweiten Weg nach (Knotenpotential mit
 Gauß-Verfahren, numerische Integration, Abtastung), `python3 -m pytest -q` führt sie alle aus. Schaltbilder fehlen, solange `lp-schaltbild`
 nur ein Stub ist; die Schaltungen sind im Text beschrieben.
+
+## Editor
+
+Web-Editor „wie bei WordPress“ unter `https://sinelo-editor.board-doctor.dev` (nur mit Cloudflare Access).
+Dienst `sinelo-editor` (`deploy/sinelo-editor.service`), läuft als admin auf `127.0.0.1:8096`, Python-Standardbibliothek
+plus Jinja2 und PyJWT.
+
+- **Bearbeiten:** links Module und Seiten, rechts Reiter Text (Markdown mit LaTeX), Aufgaben (Lösungsschritte mit Hinweis,
+  Formeln, Erklärung; Antwortfelder mit Sollwert, Toleranz, Einheit), Kurzfragen (Frage, Optionen, richtige, Erklärung),
+  Einstellungen (Titel, Lernziele, Status Entwurf/im Council), Verlauf. Vorschau im echten Design (gleiche Vorlagen, CSS, Bausteine).
+- **Neue Seiten und Module**, Landkarte ordnen (Reihenfolge, Titel, verfügbar/in Vorbereitung), Bilder hochladen
+  (PNG, JPEG, WebP, SVG bis 5 MB; Typ am Inhalt erkannt, SVG mit Skripten/Event-Handlern/externen Verweisen abgelehnt
+  und bereinigt neu geschrieben, Dateinamen bereinigt, nie überschrieben).
+- **Speichern** = Git-Commit nur der betroffenen Dateien, Autor = E-Mail aus dem Access-Token (sonst „Luis“). Gespeichert
+  wird nur, wenn im Repo der eingestellte Zweig (`main`) ausgecheckt ist; Arbeitszweige (`claude/…`) bleiben unberührt.
+  Verlauf je Seite aus `git log`, „Zurücksetzen“ legt den alten Stand als neuen Commit an.
+- **Veröffentlichen:** `build.py`, `pytest`, alle `pruefung.py`, nur bei Grün `rsync` nach `/var/www/sinelo` (wie
+  `deploy/veroeffentlichen.sh`). Nie parallel, Zeitlimit je Schritt, Protokoll in der Oberfläche. Vorher geprüft: richtiger
+  Zweig, keine fremden Änderungen in der Arbeitskopie, Freigaberegel.
+- **Council-Platzhalter:** Status je Seite in `artefakt.json` → `council.status`: `nicht geprueft` (Entwurf), `im council`,
+  `freigegeben` (setzt nur der Council, nicht der Editor; jede Änderung macht eine freigegebene Seite wieder zum Entwurf).
+  Schalter `entwuerfe_veroeffentlichen` (Standard `true`, solange die ganze Seite hinter Access liegt; vor dem öffentlichen
+  Start auf `false`, dann wird nur veröffentlicht, wenn alle Seiten freigegeben sind).
+
+**Sicherheit:** Jede Anfrage braucht ein gültiges `Cf-Access-Jwt-Assertion` (RS256, Schlüssel vom Team
+`damp-math-808d.cloudflareaccess.com`, AUD aus `~/.config/sinelo-editor/access.aud`, optional E-Mail-Liste); ohne Token wird
+nichts ausgeliefert, auch keine statischen Dateien. Host-Header-Prüfung. Schreiben nur per POST mit passendem `Origin`,
+JSON, CSRF-Token (an die Person gebunden) und Größenlimit. Strenge Namensmuster und Auflösen der Pfade (keine Traversal,
+keine Symlinks); geschrieben wird nur in `artefakte/`, `inhalt/module.json` und `static/img/uploads/`. Git ohne Shell mit
+Argumentliste und Zeitlimit. Antworten mit CSP ohne Inline-Skripte, `frame-ancestors 'none'`, `nosniff`, `no-store`.
+Die Vorschau ist eine eigene Route mit der CSP der Seite plus `connect-src 'none'` und `worker-src 'none'`, nur im Editor
+einbettbar; der Rahmen hat `sandbox="allow-scripts allow-same-origin"`, weil Stile, Schriften und Skripte sonst nicht durch
+Cloudflare Access kämen (Schriften laden immer mit CORS ohne Cookie). Der Inhalt bleibt durch die CSP ohne Inline-Skripte
+und den abgedichteten Markdown-Umsetzer geschützt. Dienst gehärtet (`ProtectSystem=strict`, Schreiben nur Repo und
+`/var/www/sinelo`, `NoNewPrivileges`, `PrivateTmp`, Syscall-Filter, Speichergrenze).
+
+Einstellungen (optional) in `~/.config/sinelo-editor/konfig.json`, Schlüssel und Standardwerte in `editor/konfig.py`
+(z. B. `"erlaubte_emails": ["…"]`, `"zweig": "main"`, `"entwuerfe_veroeffentlichen": true`).
+
+### Einrichten (einmalig)
+
+1. **Cloudflare (Luis, Dashboard):**
+   - Zero Trust → Networks → Tunnels → der bestehende Tunnel des Pi → Public Hostname hinzufügen:
+     `sinelo-editor.board-doctor.dev` → Service `HTTP` → `localhost:8096`.
+   - Zero Trust → Access → Applications → Add → Self-hosted: Domain `sinelo-editor.board-doctor.dev`,
+     Policy „Allow“ mit Include → Emails → deine E-Mail-Adresse. Sitzungsdauer nach Wunsch (z. B. 24 h).
+   - In der Anwendung unter Overview den **Application Audience (AUD) Tag** kopieren.
+2. **Als admin:** AUD eintragen und die eigene E-Mail freigeben:
+   `mkdir -p ~/.config/sinelo-editor && echo 'AUD-WERT' > ~/.config/sinelo-editor/access.aud && chmod 600 ~/.config/sinelo-editor/access.aud`
+   und `~/.config/sinelo-editor/konfig.json` mit `{"erlaubte_emails": ["deine@adresse"]}`.
+3. **Als verwalter:** `ssh verwalter@192.168.178.69`, dann `sudo bash /home/admin/sinelo/deploy/einrichten.sh`
+   (falls noch nicht geschehen, legt `/var/www/sinelo` an) und `sudo bash /home/admin/sinelo/deploy/editor-einrichten.sh`
+   (installiert die Unit, `systemd-analyze verify`, aktiviert und startet den Dienst).
+4. Prüfen: `https://sinelo-editor.board-doctor.dev` öffnen, mit der E-Mail anmelden. Ohne Anmeldung muss Cloudflare den
+   Zugang verweigern; direkt auf dem Pi liefert `curl -s 127.0.0.1:8096/` ohne Token 421/401.
+
+Änderungen an der Unit: nach `git pull` erneut `editor-einrichten.sh` (kopiert die Unit). Neustart des Dienstes nach
+Code-Änderungen: `sudo systemctl restart sinelo-editor` (als verwalter).
 
 ## Abweichungen vom Konzept (bewusst)
 

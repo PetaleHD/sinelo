@@ -75,9 +75,9 @@ def kopiere(quelle, ziel):
     shutil.copy2(quelle, ziel)
 
 
-def lade_artefakte():
+def lade_artefakte(wurzel=WURZEL):
     artefakte = []
-    for pfad in sorted((WURZEL / "artefakte").glob("*/*/artefakt.json")):
+    for pfad in sorted((wurzel / "artefakte").glob("*/*/artefakt.json")):
         meta = json.loads(pfad.read_text(encoding="utf-8"))
         meta["_ordner"] = pfad.parent
         artefakte.append(meta)
@@ -88,8 +88,8 @@ abschnitt_id = artefakt_daten.abschnitt_id
 BILD_ENDUNGEN = (".png", ".jpg", ".webp", ".svg")
 
 
-def lade_module():
-    return json.loads((WURZEL / "inhalt/module.json").read_text(encoding="utf-8"))["module"]
+def lade_module(wurzel=WURZEL):
+    return json.loads((wurzel / "inhalt/module.json").read_text(encoding="utf-8"))["module"]
 
 
 def umgebung():

@@ -1,0 +1,49 @@
+# Sinelo-Editor: Web-Oberfläche zum Bearbeiten und Veröffentlichen (editor/server.py).
+# Nur 127.0.0.1:8096; öffentlich ausschließlich über den Cloudflare-Tunnel mit Cloudflare Access davor
+# (sinelo-editor.board-doctor.dev). Einrichtung: deploy/editor-einrichten.sh (als verwalter mit sudo).
+[Unit]
+Description=Sinelo-Editor (nur über Cloudflare Access)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=admin
+Group=admin
+WorkingDirectory=/home/admin/sinelo
+ExecStart=/usr/bin/python3 -m editor.server
+Environment=PYTHONDONTWRITEBYTECODE=1
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+
+# Härtung: schreiben nur ins Repo und ins Veröffentlichungsziel
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/admin/sinelo /var/www/sinelo
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0022
+# Bauen und Tests beim Veröffentlichen brauchen etwas Speicher, aber nie den ganzen Pi
+MemoryMax=768M
+TasksMax=128
+
+[Install]
+WantedBy=multi-user.target
