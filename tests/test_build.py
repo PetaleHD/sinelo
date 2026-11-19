@@ -1,0 +1,138 @@
+import json
+import re
+import subprocess
+import sys
+
+import mini_md
+from conftest import WURZEL
+
+THEMA = "de/regelungstechnik/pt1-sprungantwort/index.html"
+
+
+def test_seiten_vorhanden(dist):
+    for pfad in ("index.html", "de/index.html", "de/module/index.html", THEMA, "de/impressum/index.html",
+                 "de/datenschutz/index.html", "de/lizenzen/index.html", "en/index.html",
+                 "manifest.webmanifest", "sw.js", "static/css/tokens.css", "static/css/fonts.css",
+                 "static/vendor/katex/katex.min.js", "static/img/sinelo-logo-kopf.png"):
+        assert (dist / pfad).is_file(), pfad
+
+
+def test_thema_hat_alle_bausteine(dist):
+    html = (dist / THEMA).read_text(encoding="utf-8")
+    for tag in ("lp-formel", "lp-plot", "lp-schritt", "lp-regler", "lp-eingabe", "lp-kurzfrage"):
+        assert f"<{tag}" in html, tag
+    assert html.count("<lp-kurzfrage") == 5
+    for reiter in ("verstehen", "ausprobieren", "ueben", "kurzfragen"):
+        assert f'id="{reiter}"' in html and f'href="#{reiter}"' in html
+
+
+def test_csp_tauglich_keine_inline_skripte_und_stile(dist):
+    for seite in dist.rglob("*.html"):
+        html = seite.read_text(encoding="utf-8")
+        assert "Content-Security-Policy" in html, seite
+        assert not re.search(r"<script(?![^>]*\bsrc=)[^>]*>", html), f"Inline-Skript in {seite}"
+        assert "<style" not in html, seite
+        assert not re.search(r'\sstyle="', html), seite
+        assert not re.search(r'\son[a-z]+="', html), seite
+    for js in (dist / "static/js").glob("*.js"):
+        text = js.read_text(encoding="utf-8")
+        assert not re.search(r"\beval\s*\(|new Function\(", text), js.name
+
+
+def test_keine_fremdserver_in_seiten_und_stilen(dist):
+    for datei in list(dist.rglob("*.html")) + list(dist.rglob("*.css")) + [dist / "manifest.webmanifest"]:
+        text = datei.read_text(encoding="utf-8")
+        treffer = re.findall(r'(?:src|href)="(https?://[^"]+)"|url\((https?://[^)]+)\)', text)
+        assert not treffer, f"Fremdserver in {datei}: {treffer}"
+
+
+def test_katex_css_nur_woff2(dist):
+    css = (dist / "static/vendor/katex/katex.min.css").read_text(encoding="utf-8")
+    assert ".woff)" not in css and ".ttf)" not in css and ".woff2)" in css
+    assert (dist / "static/vendor/katex/fonts/KaTeX_Main-Regular.woff2").is_file()
+
+
+def test_fonts_css_verweist_auf_vorhandene_dateien(dist):
+    css = (dist / "static/css/fonts.css").read_text(encoding="utf-8")
+    dateien = re.findall(r"url\((/static/fonts/[^)]+)\)", css)
+    assert len(dateien) == 12
+    for d in dateien:
+        assert (dist / d.lstrip("/")).is_file(), d
+
+
+def test_alle_internen_links_und_skripte_existieren(dist):
+    for seite in dist.rglob("*.html"):
+        html = seite.read_text(encoding="utf-8")
+        for ziel in re.findall(r'(?:src|href)="(/[^"#]*)', html):
+            pfad = dist / ziel.lstrip("/")
+            if ziel.endswith("/"):
+                pfad = pfad / "index.html"
+            assert pfad.is_file(), f"{seite.name}: {ziel} fehlt"
+
+
+def test_alt_texte(dist):
+    for seite in dist.rglob("*.html"):
+        for img in re.findall(r"<img\b[^>]*>", seite.read_text(encoding="utf-8")):
+            assert 'alt="' in img, img
+
+
+def test_manifest_und_service_worker(dist):
+    m = json.loads((dist / "manifest.webmanifest").read_text(encoding="utf-8"))
+    assert m["start_url"] == "/de/" and m["display"] == "standalone" and m["icons"]
+    sw = (dist / "sw.js").read_text(encoding="utf-8")
+    assert "__VERSION__" not in sw and "__URLS__" not in sw
+    assert '"/de/regelungstechnik/pt1-sprungantwort/"' in sw
+    assert '"/static/js/lp-plot.js"' in sw
+
+
+def test_impressum_und_datenschutz_haben_platzhalter(dist):
+    for name in ("impressum", "datenschutz"):
+        html = (dist / f"de/{name}/index.html").read_text(encoding="utf-8")
+        assert "[AUSFÜLLEN]" in html
+    fuss = (dist / "de/index.html").read_text(encoding="utf-8")
+    assert "kein Angebot der TU Braunschweig" in fuss
+
+
+def test_keine_originallogos_oder_tu_dateien(dist):
+    """Plausibilitätsprüfung: kein TU-Logo, keine Dateien aus dem Quellordner."""
+    assert not list(dist.rglob("*tu-*"))
+    assert not (dist / "static/img/sinelo-logo-transparent.png").exists()  # nur die verkleinerte Kopie
+
+
+def test_minimarkdown():
+    h = mini_md.render("Text mit *kursiv* und $x_1$\n\n$$a = b$$\n\n- eins\n- zwei\n\n<div>roh</div>")
+    assert "<em>kursiv</em>" in h
+    assert "<lp-formel>x_1</lp-formel>" in h
+    assert "<lp-formel anzeige>a = b</lp-formel>" in h
+    assert "<ul><li>eins</li><li>zwei</li></ul>" in h
+    assert "<div>roh</div>" in h
+
+
+def test_artefakt_pruefung_laeuft_gruen():
+    p = WURZEL / "artefakte/regelungstechnik/pt1-sprungantwort/pruefung.py"
+    r = subprocess.run([sys.executable, "-I", str(p)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "Alle Prüfungen bestanden" in r.stdout
+
+
+def test_artefakt_format_vollstaendig():
+    ordner = WURZEL / "artefakte/regelungstechnik/pt1-sprungantwort"
+    for datei in ("artefakt.json", "inhalt.de.md", "widget.js", "pruefung.py"):
+        assert (ordner / datei).is_file(), datei
+    meta = json.loads((ordner / "artefakt.json").read_text(encoding="utf-8"))
+    for feld in ("id", "modul", "thema", "lernziele", "sprachen", "version", "council"):
+        assert feld in meta, feld
+    assert meta["council"]["status"] != "freigegeben"
+
+
+def test_js_klammern_ausgeglichen():
+    """Grobe Syntaxprüfung ohne JS-Engine: Klammern je Datei ausgeglichen (Strings und Kommentare entfernt)."""
+    dateien = list((WURZEL / "static/js").glob("*.js")) + list((WURZEL / "artefakte").glob("*/*/widget.js"))
+    for d in dateien:
+        t = d.read_text(encoding="utf-8")
+        t = re.sub(r"/\*.*?\*/", "", t, flags=re.S)
+        t = re.sub(r"//[^\n]*", "", t)
+        t = re.sub(r"'(?:\\.|[^'\\\n])*'|\"(?:\\.|[^\"\\\n])*\"", "''", t)
+        t = re.sub(r"/(?![/*])(?:\\.|\[[^\]\n]*\]|[^/\\\n])+/[gimsuy]*(?=[.,;)\s])", "0", t)
+        for auf, zu in ("()", "{}", "[]"):
+            assert t.count(auf) == t.count(zu), f"{d.name}: {auf}{zu} nicht ausgeglichen"
