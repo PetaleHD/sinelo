@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="{{ csp }}">
+<title>{{ titel }} – Sinelo</title>
+<meta name="description" content="{{ beschreibung }}">
+<meta name="theme-color" content="{{ farben.brand }}">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/static/img/sinelo-logo-gruen.png">
+<link rel="stylesheet" href="/static/css/fonts.css">
+<link rel="stylesheet" href="/static/css/tokens.css">
+{% if mit_formeln %}<link rel="stylesheet" href="/static/vendor/katex/katex.min.css">
+{% endif %}<link rel="stylesheet" href="/static/css/site.css">
+<script defer src="/static/js/speicher.js"></script>
+{% block skripte %}{% endblock %}
+{% if seitenleiste %}<script defer src="/static/js/pomodoro.js"></script>
+<script defer src="/static/js/lernplan.js"></script>
+{% endif %}<script defer src="/static/js/sw-start.js"></script>
+</head>
+<body{% if thema_id %} data-thema="{{ thema_id }}" data-thema-titel="{{ thema_titel }}"{% endif %}>
+<a class="sprunglink" href="#inhalt">Zum Inhalt springen</a>
+<header class="kopf">
+  <div class="kopf-innen">
+    <a class="kopf-logo" href="/{{ lang }}/"><img src="/static/img/sinelo-logo-kopf.png" width="108" height="36" alt="Sinelo, zur Startseite"></a>
+    <nav class="kopf-nav" aria-label="Hauptnavigation">
+      <a href="/de/module/"{% if nav == 'module' %} aria-current="page"{% endif %}>Module</a>
+      {% if seitenleiste %}<a href="#lernplan">Mein Lernplan</a>{% endif %}
+      <a href="/de/regelungstechnik/pt1-sprungantwort/#kurzfragen">Kurzfragen</a>
+      <span class="nav-aus" aria-disabled="true">Formelsammlung (in Vorbereitung)</span>
+    </nav>
+    <div class="kopf-sprache" role="group" aria-label="Sprache">
+      <a href="{{ url_de }}" hreflang="de" lang="de"{% if lang == 'de' %} aria-current="true"{% endif %}>DE</a>
+      <a href="{{ url_en }}" hreflang="en" lang="en"{% if lang == 'en' %} aria-current="true"{% endif %}>EN</a>
+    </div>
+  </div>
+</header>
+{% block reiter %}{% endblock %}
+<div class="seite">
+  <div class="arbeitsbereich{% if not seitenleiste %} einspaltig{% endif %}">
+    <main id="inhalt" class="hauptkarte" tabindex="-1">
+{% block inhalt %}{% endblock %}
+    </main>
+{% if seitenleiste %}{% include '_seitenleiste.html' %}{% endif %}
+  </div>
+</div>
+<footer class="fuss">
+  <p>Sinelo ist kein Angebot der TU Braunschweig und steht in keiner Verbindung zu ihr. Modulbezüge dienen nur der Orientierung. Alle Inhalte sind selbst erstellt.</p>
+  <nav aria-label="Rechtliches">
+    <a href="/de/impressum/">Impressum</a>
+    <a href="/de/datenschutz/">Datenschutz</a>
+    <a href="/de/lizenzen/">Lizenzen</a>
+  </nav>
+</footer>
+</body>
+</html>

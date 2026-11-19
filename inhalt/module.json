@@ -1,0 +1,45 @@
+{
+  "module": [
+    {
+      "id": "regelungstechnik",
+      "titel": "Regelungstechnik",
+      "kurz": "Wie Systeme auf Eingaben reagieren und wie man sie stabil regelt: von der Sprungantwort bis zum Bode-Diagramm.",
+      "status": "verfuegbar",
+      "themen": [
+        {"id": "pt1-sprungantwort", "titel": "PT1-Glied: Sprungantwort", "status": "verfuegbar"},
+        {"id": "laplace", "titel": "Laplace-Transformation anschaulich", "status": "in Vorbereitung"},
+        {"id": "pt2-schwingfall", "titel": "PT2-Glied: Schwingfall", "status": "in Vorbereitung"},
+        {"id": "bode", "titel": "Bode-Diagramm mit Reglern für Pole und Nullstellen", "status": "in Vorbereitung"},
+        {"id": "stabilitaet", "titel": "Stabilität im Regelkreis", "status": "in Vorbereitung"}
+      ]
+    },
+    {
+      "id": "get",
+      "titel": "Grundlagen der Elektrotechnik",
+      "kurz": "Gleichstromnetzwerke, Maschen- und Knotenverfahren, Wechselstrom.",
+      "status": "in Vorbereitung",
+      "themen": []
+    },
+    {
+      "id": "elektronik",
+      "titel": "Elektronik",
+      "kurz": "Halbleiterdioden, Transistoren und einfache Verstärkerschaltungen.",
+      "status": "in Vorbereitung",
+      "themen": []
+    },
+    {
+      "id": "emf",
+      "titel": "Elektromagnetische Felder",
+      "kurz": "Felder, Potentiale und Maxwell-Gleichungen anschaulich.",
+      "status": "in Vorbereitung",
+      "themen": []
+    },
+    {
+      "id": "leitungstheorie",
+      "titel": "Leitungstheorie",
+      "kurz": "Wellenwiderstand, Reflexion und Anpassung.",
+      "status": "in Vorbereitung",
+      "themen": []
+    }
+  ]
+}

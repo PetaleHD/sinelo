@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block inhalt %}
+      <div class="titelblock">
+        <p class="pfad mono">Module</p>
+        <h1>Landkarte der Module</h1>
+      </div>
+      <p class="lernziel">Hier siehst du, welche Module es gibt, welche Themen darin kommen und in welcher Reihenfolge sie aufeinander aufbauen. Fertige Themen sind verlinkt, der Rest ist in Vorbereitung.</p>
+      {% for m in module %}
+      <section class="modul" aria-labelledby="modul-{{ m.id }}">
+        <div class="modul-kopf">
+          <h2 id="modul-{{ m.id }}">{{ m.titel }}</h2>
+          {% if m.status == 'verfuegbar' %}<span class="tag">verfügbar</span>{% else %}<span class="tag leise">in Vorbereitung</span>{% endif %}
+        </div>
+        <p>{{ m.kurz }}</p>
+        {% if m.themen %}
+        <ol class="themenliste">
+          {% for t in m.themen %}
+          <li>
+            <span class="schritt-badge{% if t.status != 'verfuegbar' %} leise{% endif %}" aria-hidden="true">{{ loop.index }}</span>
+            <div class="thema-text">
+              {% if t.status == 'verfuegbar' %}<a href="/de/{{ m.id }}/{{ t.id }}/">{{ t.titel }}</a>{% else %}<span class="thema-aus">{{ t.titel }}</span>{% endif %}
+              <span class="meta mono">{% if t.status == 'verfuegbar' %}ca. {{ t.aufwand_min }} Minuten{% else %}in Vorbereitung{% endif %}</span>
+            </div>
+          </li>
+          {% endfor %}
+        </ol>
+        {% endif %}
+      </section>
+      {% endfor %}
+{% endblock %}
