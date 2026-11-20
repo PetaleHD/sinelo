@@ -31,9 +31,7 @@ Die Zugangskontrolle dient dazu, den geschützten Bereich nur berechtigten Perso
 
 Die Anmeldung erfolgt mit einem Einmalcode: Auf der Anmeldeseite von Cloudflare gibst du eine E-Mail-Adresse ein, und Cloudflare sendet dir einen Code. Dabei verarbeitet Cloudflare die eingegebene E-Mail-Adresse, den Code und technische Verbindungsdaten. Wer sich anmelden darf, bestimmt eine Zugriffsregel, die ich festlege.
 
-Laut Cloudflare werden die Zugriffsprotokolle von Cloudflare Access im Tarif „Free“ 24 Stunden gespeichert, in anderen Tarifen bis zu 180 Tage.
-
-[OFFEN] Prüfen, welchen Zero-Trust-Tarif ich nutze (Cloudflare One, Einstellungen), und die Angabe oben entsprechend anpassen.
+Ich nutze den Zero-Trust-Tarif „Free“. Laut Cloudflare werden die Zugriffsprotokolle von Cloudflare Access in diesem Tarif 24 Stunden gespeichert.
 
 Cloudflare zur Aufbewahrung von Zero-Trust-Protokollen: developers.cloudflare.com/cloudflare-one/insights/logs/#log-retention
 
@@ -87,7 +85,7 @@ Wenn du an {{email}} schreibst, verwende ich deine Absenderadresse, den Inhalt d
 
 Die Adresse {{email}} ist derzeit eine reine Weiterleitung. Sie hat kein eigenes Postfach. Cloudflare Email Routing nimmt Nachrichten an diese Adresse entgegen und leitet sie an ein privates Postfach von mir bei WEB.DE weiter. Dabei verarbeitet Cloudflare die Nachricht, bei WEB.DE liegt sie anschließend in meinem Postfach.
 
-[OFFEN] Die tatsächliche Löschfrist oder das Löschkriterium für erledigte Korrespondenz eintragen, zum Beispiel „Ich lösche Nachrichten spätestens sechs Monate nach Abschluss der Anfrage“.
+Ich lösche Nachrichten und die zugehörige Korrespondenz spätestens 14 Tage nach Abschluss der Anfrage.
 
 ### Empfänger und internationale Datenübermittlungen
 
@@ -140,9 +138,7 @@ I use access controls to restrict the protected area to authorized users. This i
 
 Sign-in uses a one-time code: on Cloudflare's sign-in page you enter an email address, and Cloudflare sends you a code. In doing so, Cloudflare processes the email address you enter, the code and technical connection data. An access rule that I define determines who may sign in.
 
-According to Cloudflare, the access logs of Cloudflare Access are stored for 24 hours on the Free plan and for up to 180 days on other plans.
-
-[OFFEN] Check which Zero Trust plan I use (Cloudflare One, settings) and adjust the statement above accordingly.
+I use the Zero Trust "Free" plan. According to Cloudflare, the access logs of Cloudflare Access are stored for 24 hours on this plan.
 
 Cloudflare on the retention of Zero Trust logs: developers.cloudflare.com/cloudflare-one/insights/logs/#log-retention
 
@@ -196,7 +192,7 @@ If you write to {{email}}, I use your email address, your message and any inform
 
 The address {{email}} is currently a forwarding address only. It has no mailbox of its own. Cloudflare Email Routing receives messages sent to this address and forwards them to a private mailbox of mine at WEB.DE. Cloudflare processes the message in the process, and afterwards it sits in my mailbox at WEB.DE.
 
-[OFFEN] Enter the actual retention period or deletion criterion for correspondence once a request has been dealt with, for example "I delete messages at the latest six months after the request is closed".
+I delete messages and the related correspondence at the latest 14 days after the request is closed.
 
 ### Recipients and international data transfers
 
