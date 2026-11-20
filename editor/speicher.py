@@ -3,7 +3,8 @@
 Geschrieben wird nur in:
   artefakte/<modul>/<thema>/{artefakt.json, inhalt.de.md, aufgaben.json, kurzfragen.json, pruefung.py (nur neu)}
   inhalt/module.json
-  inhalt/rechtliches/{impressum.json, datenschutz.json, datenschutz.md}
+  inhalt/rechtliches/{impressum.json, datenschutz.json}
+  inhalt/seiten/{<seite>.md, allgemein.json}
   static/img/uploads/<name>.<png|jpg|webp|svg>
 Namen von Modulen/Themen und Dateien gehen durch feste Muster; jeder Pfad wird nach dem Auflösen nochmals
 gegen seinen erlaubten Ordner geprüft (keine Pfad-Traversal, keine Symlinks). Git läuft ohne Shell mit
@@ -21,6 +22,7 @@ from pathlib import Path
 import artefakt_daten
 import mini_md
 import rechtliches
+import seiten
 
 from . import bilder
 
@@ -179,55 +181,118 @@ class Repo:
                     pass
             raise
 
-    # ---------- Rechtliches (Impressum, Datenschutz) ----------
+    # ---------- Seiten (feste und freie, Impressum-Angaben, Fuß) ----------
+
+    def seiten_ordner(self):
+        p = self.inhalt / "seiten"
+        self._innerhalb(p, self.inhalt)
+        return p
 
     def rechtliches_ordner(self):
         p = self.inhalt / "rechtliches"
         self._innerhalb(p, self.inhalt)
         return p
 
-    def rechtliches_stand(self):
-        """Kennung des letzten Commits an den Rechtliches-Dateien (Konflikterkennung beim Speichern)."""
-        return self.git("log", "-1", "--format=%H", "--", self.rel(self.rechtliches_ordner())).strip()
+    def seiten_stand(self):
+        """Kennung des letzten Commits an Seiten und Angaben (Konflikterkennung beim Speichern)."""
+        return self.git("log", "-1", "--format=%H", "--", self.rel(self.seiten_ordner()),
+                        self.rel(self.rechtliches_ordner())).strip()
 
-    def rechtliches_lade(self):
+    def _seiten_namen(self):
+        return list(seiten.FEST) + seiten.freie_namen(self.wurzel)
+
+    def seiten_lade(self):
+        """Alles für den Bereich „Seiten“: Liste, Texte, Angaben, Fuß, Hinweise."""
+        self.seiten_ordner()
         self.rechtliches_ordner()
         try:
-            d = rechtliches.lade(self.wurzel)
-        except rechtliches.Datenfehler as e:
+            alle = seiten.lade_alle(self.wurzel)
+            recht = rechtliches.lade(self.wurzel)
+            allgemein = seiten.lade_allgemein(self.wurzel)
+        except (seiten.Datenfehler, mini_md.UnsicheresHTML, ValueError, OSError) as e:
             raise Eingabefehler(str(e))
-        d["stand"] = self.rechtliches_stand()
-        return d
+        liste = []
+        for n, sd in alle.items():
+            fest = seiten.ist_fest(n)
+            liste.append({"name": n, "fest": fest, "label": seiten.FEST[n]["label"] if fest else sd["kopf"]["titel"],
+                          "url": seiten.FEST[n]["url"] if fest else f"/de/{n}/", "kopf": sd["kopf"], "text": sd["text"]})
+        return {"seiten": liste, "recht": recht, "allgemein": allgemein, "warnungen": seiten.warnungen(allgemein, alle),
+                "stand": self.seiten_stand()}
 
-    def rechtliches_pruefe(self, daten):
-        """Prüft gesendete Daten {impressum, datenschutz} und gibt die bereinigte Kopie zurück."""
+    def seiten_pruefe(self, daten):
+        """Prüft gesendete Teile {seiten: {name: {kopf, text}}, recht: {impressum, datenschutz}, allgemein: {...}} und
+        gibt die bereinigte Kopie zurück (nur, was gesendet wurde)."""
         if not isinstance(daten, dict):
             raise Eingabefehler("Objekt erwartet")
-        fremd = set(daten) - {"impressum", "datenschutz", "stand", "nachricht", "seite"}
+        fremd = set(daten) - {"seiten", "recht", "allgemein", "stand", "nachricht", "seite"}
         if fremd:
             raise Eingabefehler(f"Unbekannte Felder: {', '.join(sorted(fremd))}")
+        aus = {}
         try:
-            return rechtliches.pruefe({"impressum": daten.get("impressum", {}), "datenschutz": daten.get("datenschutz", {})})
-        except (rechtliches.Datenfehler, mini_md.UnsicheresHTML) as e:
+            roh = daten.get("seiten", {})
+            if not isinstance(roh, dict) or len(roh) > 40:
+                raise Eingabefehler("Seiten: Objekt erwartet")
+            vorhanden = self._seiten_namen()
+            res = seiten.reservierte(self.wurzel)
+            aus["seiten"] = {}
+            for name, sd in roh.items():
+                if name not in vorhanden:
+                    raise Eingabefehler("Unbekannte Seite")
+                aus["seiten"][name] = seiten.pruefe_seite(name, sd, res)
+            if "recht" in daten:
+                aus["recht"] = rechtliches.pruefe(daten["recht"])
+            if "allgemein" in daten:
+                aus["allgemein"] = seiten.pruefe_allgemein(daten["allgemein"])
+        except (seiten.Datenfehler, mini_md.UnsicheresHTML) as e:
             raise Eingabefehler(str(e))
+        return aus
 
-    def speichere_rechtliches(self, daten, wer):
+    def speichere_seiten(self, daten, wer):
         with self.gesperrt():
             self._zweig_pruefen()
             stand = daten.get("stand") if isinstance(daten, dict) else None
-            if stand is not None and stand != self.rechtliches_stand():
-                raise Konflikt("Impressum und Datenschutz wurden inzwischen anders geändert. Bitte neu laden.")
+            if stand is not None and stand != self.seiten_stand():
+                raise Konflikt("Seiten wurden inzwischen anders geändert. Bitte neu laden.")
             nachricht = daten.get("nachricht") if isinstance(daten, dict) else None
             if nachricht is not None and (not isinstance(nachricht, str) or len(nachricht) > 200):
                 raise Eingabefehler("Beschreibung der Änderung: Text bis 200 Zeichen")
-            neu = self.rechtliches_pruefe(daten)
-            o = self.rechtliches_ordner()
-            dateien = {o / name: text for name, text in rechtliches.dateitexte(neu).items()}
+            neu = self.seiten_pruefe(daten)
+            dateien = {}
+            so, ro = self.seiten_ordner(), self.rechtliches_ordner()
+            for name, sd in neu.get("seiten", {}).items():
+                dateien[so / f"{name}.md"] = seiten.dateitext(sd)
+            if "recht" in neu:
+                for n, text in rechtliches.dateitexte(neu["recht"]).items():
+                    dateien[ro / n] = text
+            if "allgemein" in neu:
+                dateien[so / "allgemein.json"] = seiten.allgemein_text(neu["allgemein"])
+            if not dateien:
+                raise Eingabefehler("Nichts zu speichern")
             for p in dateien:
                 self._innerhalb(p, self.inhalt)
-            text = re.sub(r"[\x00-\x1f]+", " ", nachricht or "").strip() or "Editor: Impressum und Datenschutz bearbeitet"
+            text = re.sub(r"[\x00-\x1f]+", " ", nachricht or "").strip() or "Editor: Seiten bearbeitet"
             commit = self._aendern(dateien, text, wer)
-            return {"commit": commit, "stand": self.rechtliches_stand()}
+            return {"commit": commit, "stand": self.seiten_stand()}
+
+    def neue_freie_seite(self, felder, wer):
+        with self.gesperrt():
+            self._zweig_pruefen()
+            if not isinstance(felder, dict) or set(felder) - {"name", "titel", "fussmenue"}:
+                raise Eingabefehler("Felder name, titel und fussmenue erwartet")
+            try:
+                name = seiten.pruefe_neuer_name(felder.get("name"), seiten.reservierte(self.wurzel))
+                text = ("Hier steht der Text der Seite. Überschriften mit `##` teilen sie in Abschnitte.\n")
+                sd = seiten.pruefe_seite(name, {"kopf": {"titel": felder.get("titel"),
+                                                         "fussmenue": "ja" if felder.get("fussmenue") else ""},
+                                                "text": text})
+            except (seiten.Datenfehler, mini_md.UnsicheresHTML) as e:
+                raise Eingabefehler(str(e))
+            p = self.seiten_ordner() / f"{name}.md"
+            self._innerhalb(p, self.inhalt)
+            if p.exists() or p.is_symlink():
+                raise Eingabefehler("Seite gibt es schon")
+            commit = self._aendern({p: seiten.dateitext(sd)}, f"Editor: Seite {name} angelegt", wer)
+            return {"commit": commit, "name": name, "stand": self.seiten_stand()}
 
     def stand(self, modul, thema):
         """Kennung des letzten Commits der Seite (für die Konflikterkennung beim Speichern)."""

@@ -17,7 +17,8 @@
     laufTimer: null,
     ladeNr: 0,              // jede Seitenauswahl zählt hoch; ältere Antworten werden verworfen
     revision: 0,            // jede Eingabe zählt hoch; nach dem Speichern nur übernehmen, wenn unverändert
-    recht: null,            // Rechtliches offen: {welche, daten, felder, stand, textMax}
+    sx: null,               // Bereich Seiten offen: {d (Daten vom Server), welche, dirty}
+    seitenListe: [],        // feste und freie Seiten für die Liste links
     beschaeftigt: false     // Laden oder Speichern läuft: keine zweite Schreibaktion
   };
   var STATUS_TEXT = { 'nicht geprueft': 'Entwurf', 'im council': 'im Council', 'freigegeben': 'freigegeben' };
@@ -71,7 +72,7 @@
     z.geaendert = ja;
     if (ja) { z.revision += 1; }
     $('[data-geaendert]').hidden = !ja;
-    $('[data-geaendert-recht]').hidden = !ja;
+    $('[data-geaendert-sx]').hidden = !ja;
     if (ja) { vorschauBald(); }
   }
 
@@ -80,7 +81,7 @@
   });
 
   function ansicht(name) {
-    if (name !== 'rechtliches') { z.recht = null; }
+    if (name !== 'seiten') { z.sx = null; }
     $$('[data-ansicht]').forEach(function (s) { s.hidden = s.getAttribute('data-ansicht') !== name; });
   }
 
@@ -148,7 +149,18 @@
     }).catch(function (e) { melde(e.message, 'fehler'); });
   }
 
+  function zeichneSeitenBlock() {
+    var liste = $('[data-seiten-liste]');
+    leeren(liste);
+    z.seitenListe.concat([{ name: 'allgemein', label: 'Fuß und Hinweise' }]).forEach(function (s) {
+      var aktiv = z.sx && z.sx.welche === s.name;
+      liste.appendChild(el('li', {}, [el('button', { type: 'button', klasse: 'ed-thema' + (aktiv ? ' aktiv' : ''),
+        'aria-current': aktiv ? 'page' : null, 'data-aktion': 'seiten', 'data-welche': s.name, text: s.label })]));
+    });
+  }
+
   function zeichneListe() {
+    zeichneSeitenBlock();
     var wurzel = $('[data-liste]');
     leeren(wurzel);
     z.uebersicht.module.forEach(function (m) {
@@ -369,15 +381,19 @@
   }
 
   function vorschau() {
-    var recht = z.recht;
-    if (!recht && (!z.seite || !z.daten)) { return; }
+    var sx = z.sx;
+    if (!sx && (!z.seite || !z.daten)) { return; }
     var fehler = $('[data-vorschau-fehler]');
     var nr = z.ladeNr;
-    var anfrage = recht
-      ? api('POST', '/api/rechtliches/vorschau', { seite: recht.welche, impressum: recht.daten.impressum, datenschutz: recht.daten.datenschutz })
-      : api('POST', seitePfad() + '/vorschau', teile());
+    var anfrage;
+    if (sx) {
+      var name = sx.welche === 'allgemein' ? 'startseite' : sx.welche, sd = sxSeite(name);
+      anfrage = api('POST', '/api/seiten/vorschau', { seite: name, kopf: sd.kopf, text: sd.text, recht: sx.d.recht, allgemein: sx.d.allgemein });
+    } else {
+      anfrage = api('POST', seitePfad() + '/vorschau', teile());
+    }
     anfrage.then(function (r) {
-      if (nr !== z.ladeNr || (recht && z.recht !== recht)) { return; }
+      if (nr !== z.ladeNr || (sx && z.sx !== sx)) { return; }
       fehler.hidden = true;
       $('[data-vorschau]').src = r.url;
       var tab = $('[data-vorschau-tab]');
@@ -389,34 +405,102 @@
     });
   }
 
-  /* ---------- Rechtliches: Impressum und Datenschutz ---------- */
+  /* ---------- Seiten: feste und freie Seiten, Angaben, Fuß ---------- */
 
-  function oeffneRechtliches(welche) {
-    if (welche !== 'impressum' && welche !== 'datenschutz') { return; }
-    if (z.recht) { zeigeRechtliches(welche); return; }          /* gleiche Daten, anderer Teil */
+  var KOPFFELDER_FREI = [['fussmenue', 'Link im Fuß der Website']];
+
+  function ladeSeitenListe() {
+    return api('GET', '/api/seiten').then(function (d) {
+      z.seitenListe = d.seiten.map(function (s) { return { name: s.name, label: s.label, fest: s.fest }; });
+      zeichneListe();
+      return d;
+    }).catch(function (e) { melde(e.message, 'fehler'); });
+  }
+
+  function oeffneSeiten(welche) {
+    if (z.sx) { zeigeSeiten(welche); return; }                 /* gleiche Daten, andere Seite */
     if (!verwerfenOk()) { return; }
     var nr = ++z.ladeNr;
     z.beschaeftigt = true;
-    api('GET', '/api/rechtliches').then(function (d) {
+    api('GET', '/api/seiten').then(function (d) {
       if (nr !== z.ladeNr) { return; }
       z.seite = null;
-      ansicht('rechtliches');
-      z.recht = { welche: welche, daten: { impressum: d.impressum, datenschutz: d.datenschutz }, felder: d.felder,
-        stand: d.stand, textMax: d.text_max };
-      zeichneRechtliches();
+      ansicht('seiten');
+      z.sx = { d: d, welche: welche, dirty: { seiten: {}, recht: false, allgemein: false } };
+      z.seitenListe = d.seiten.map(function (s) { return { name: s.name, label: s.label, fest: s.fest }; });
       geaendert(false);
-      zeichneListe();
-      zeigeRechtliches(welche);
+      zeigeSeiten(welche);
     }).catch(function (e) { melde(e.message, 'fehler'); }).then(function () {
       if (nr === z.ladeNr) { z.beschaeftigt = false; }
     });
   }
 
-  function zeigeRechtliches(welche) {
-    z.recht.welche = welche;
-    $('[data-recht-titel]').textContent = welche === 'impressum' ? 'Impressum' : 'Datenschutz';
-    $$('[data-recht-panel]').forEach(function (p) { p.hidden = p.getAttribute('data-recht-panel') !== welche; });
-    $$('[data-aktion="rechtliches"]').forEach(function (b) {
+  function sxSeite(name) {
+    return z.sx.d.seiten.filter(function (s) { return s.name === name; })[0];
+  }
+
+  function sxMarkiere(was, name) {
+    if (was === 'seite') { z.sx.dirty.seiten[name] = true; } else { z.sx.dirty[was] = true; }
+    geaendert(true);
+  }
+
+  function sxHinweise() {
+    var d = z.sx.d, box = $('[data-sx-warnungen]');
+    leeren(box);
+    d.warnungen.forEach(function (w) { box.appendChild(el('li', { text: w })); });
+    box.hidden = !d.warnungen.length;
+  }
+
+  function zeigeSeiten(welche) {
+    var sx = z.sx, d = sx.d;
+    sx.welche = welche;
+    zeichneListe();
+    var istAllg = welche === 'allgemein';
+    $('[data-sx-seite]').hidden = istAllg;
+    $('[data-sx-allgemein]').hidden = !istAllg;
+    sxHinweise();
+    if (istAllg) {
+      $('[data-sx-titel]').textContent = 'Fuß und Hinweise';
+      zeichneAllgemein();
+    } else {
+      var s = sxSeite(welche);
+      $('[data-sx-titel]').textContent = s.label;
+      $('[data-sx-adresse]').textContent = s.url;
+      var kopf = $('[data-sx-kopf]');
+      leeren(kopf);
+      d.kopf_felder.forEach(function (f) {
+        kopf.appendChild(feld(f.beschriftung + (f.pflicht ? ' *' : ''), s.kopf[f.name] || '', function (v) {
+          s.kopf[f.name] = v; sxMarkiere('seite', welche);
+        }, { max: f.max, breit: true }));
+      });
+      if (!s.fest) {
+        kopf.appendChild(feld('Link im Fuß der Website', s.kopf.fussmenue === 'ja' ? 'ja' : 'nein', function (v) {
+          s.kopf.fussmenue = v === 'ja' ? 'ja' : ''; sxMarkiere('seite', welche);
+        }, { auswahl: [['nein', 'nein'], ['ja', 'ja']] }));
+      }
+      var ang = $('[data-sx-angaben]');
+      leeren(ang);
+      var gruppe = welche === 'impressum' ? 'impressum' : (welche === 'datenschutz' ? 'datenschutz' : null);
+      if (gruppe) {
+        ang.appendChild(el('h2', { text: 'Angaben (als Variablen im Text nutzbar)' }));
+        d.felder[gruppe].forEach(function (f) {
+          ang.appendChild(feld(f.beschriftung + (f.pflicht ? ' *' : ''), d.recht[gruppe][f.name], function (v) {
+            d.recht[gruppe][f.name] = v; sxMarkiere('recht');
+          }, { max: f.max, zeilen: f.mehrzeilig ? 4 : 0, breit: true, typ: f.name === 'email' ? 'email' : 'text' }));
+        });
+        ang.appendChild(el('p', { klasse: 'ed-hilfe', text: '* Pflichtangabe: leer erscheint im Text [AUSFÜLLEN]. Leere optionale Angaben lassen ihre Zeile im Text weg.' }));
+      }
+      ang.hidden = !gruppe;
+      var text = $('[data-sx-text]');
+      text.value = s.text;
+      text.maxLength = d.text_max;
+      var plat = d.platzhalter[welche] || [];
+      $('[data-sx-hilfe]').textContent = 'Markdown. ## Überschrift beginnt einen Abschnitt, Text davor ist die Einleitung. '
+        + 'Erlaubtes HTML nur mit sicheren Elementen. Variablen: ' + d.variablen.map(function (v) { return '{{' + v + '}}'; }).join(' ')
+        + (plat.length ? '. Baustein: ' + plat.map(function (p) { return '[[' + p + ']]'; }).join(' ') + ' (setzt die Liste der verwendeten Bibliotheken ein)' : '')
+        + '. [AUSFÜLLEN] erscheint als Platzhalter.';
+    }
+    $$('[data-aktion="seiten"]').forEach(function (b) {
       var aktiv = b.getAttribute('data-welche') === welche;
       b.className = 'ed-thema' + (aktiv ? ' aktiv' : '');
       b.setAttribute('aria-current', aktiv ? 'page' : 'false');
@@ -424,36 +508,66 @@
     vorschau();
   }
 
-  function zeichneRechtliches() {
-    var r = z.recht;
-    var bauen = function (wurzel, felder, daten) {
-      leeren(wurzel);
-      felder.forEach(function (f) {
-        wurzel.appendChild(feld(f.beschriftung + (f.pflicht ? ' *' : ''), daten[f.name], function (v) { daten[f.name] = v; geaendert(true); },
-          { max: f.max, zeilen: f.mehrzeilig ? 4 : 0, breit: true, typ: f.name === 'email' ? 'email' : 'text' }));
+  function zeichneAllgemein() {
+    var a = z.sx.d.allgemein, wurzel = $('[data-sx-allg]');
+    leeren(wurzel);
+    wurzel.appendChild(feld('Text im Fuß jeder Seite (z. B. Hinweis zur TU Braunschweig)', a.fuss_text, function (v) {
+      a.fuss_text = v; sxMarkiere('allgemein');
+    }, { zeilen: 3, max: 500, breit: true }));
+    var links = el('div', { klasse: 'ed-formular' });
+    var zeichneLinks = function () {
+      leeren(links);
+      a.fuss_links.forEach(function (l, i) {
+        links.appendChild(el('div', { klasse: 'ed-zeile' }, [
+          feld('Link-Text', l.text, function (v) { l.text = v; sxMarkiere('allgemein'); }, { max: 40 }),
+          feld('Adresse (http(s), mailto, /de/…)', l.url, function (v) { l.url = v; sxMarkiere('allgemein'); }, { max: 200, mono: true }),
+          knopf('Entfernen', function () { a.fuss_links.splice(i, 1); sxMarkiere('allgemein'); zeichneLinks(); }, 'sekundaer')
+        ]));
       });
+      links.appendChild(knopf('Link hinzufügen', function () {
+        a.fuss_links.push({ text: '', url: '' }); sxMarkiere('allgemein'); zeichneLinks();
+      }, 'sekundaer'));
     };
-    var imp = $('[data-recht-panel="impressum"]');
-    bauen(imp, r.felder.impressum, r.daten.impressum);
-    imp.appendChild(el('p', { klasse: 'ed-hilfe', text: '* Pflichtfeld' }));
-    bauen($('[data-recht-datenschutz-felder]'), r.felder.datenschutz, r.daten.datenschutz);
-    var text = $('[data-recht-text]');
-    text.value = r.daten.datenschutz.text;
-    text.maxLength = r.textMax;
+    wurzel.appendChild(el('h2', { text: 'Links im Fuß' }));
+    zeichneLinks();
+    wurzel.appendChild(links);
+    wurzel.appendChild(el('p', { klasse: 'ed-hilfe', text: 'Freie Seiten mit „Link im Fuß“ kommen automatisch dazu. Wer Impressum- oder Datenschutz-Link entfernt, bekommt nur einen Hinweis.' }));
+    wurzel.appendChild(feld('Entwurfs-Hinweis auf Themenseiten ({version} = Version; leer = kein Hinweis)', a.entwurf_hinweis, function (v) {
+      a.entwurf_hinweis = v; sxMarkiere('allgemein');
+    }, { zeilen: 3, max: 500, breit: true }));
   }
 
-  function speichereRechtliches() {
-    var r = z.recht;
-    if (!r || z.beschaeftigt) { return; }
+  function sxDaten() {
+    var sx = z.sx, d = sx.d, aus = { seiten: {} };
+    Object.keys(sx.dirty.seiten).forEach(function (n) { var s = sxSeite(n); aus.seiten[n] = { kopf: s.kopf, text: s.text }; });
+    if (sx.dirty.recht) { aus.recht = d.recht; }
+    if (sx.dirty.allgemein) { aus.allgemein = d.allgemein; }
+    return aus;
+  }
+
+  function speichereSeiten() {
+    var sx = z.sx;
+    if (!sx || z.beschaeftigt) { return; }
     var nr = z.ladeNr, revision = z.revision;
-    var d = { impressum: r.daten.impressum, datenschutz: r.daten.datenschutz, stand: r.stand, nachricht: $('[data-recht-nachricht]').value.trim() };
+    var d = sxDaten();
+    d.stand = sx.d.stand;
+    d.nachricht = $('[data-sx-nachricht]').value.trim();
     z.beschaeftigt = true;
-    api('POST', '/api/rechtliches/speichern', d).then(function (res) {
+    api('POST', '/api/seiten/speichern', d).then(function (res) {
       melde(res.commit ? 'Gespeichert (Commit ' + res.commit.slice(0, 9) + ').' : 'Keine Änderung.', 'ok');
-      if (nr !== z.ladeNr || z.recht !== r) { return; }
-      $('[data-recht-nachricht]').value = '';
-      r.stand = res.stand;
-      if (z.revision === revision) { geaendert(false); }
+      if (nr !== z.ladeNr || z.sx !== sx) { return; }
+      $('[data-sx-nachricht]').value = '';
+      sx.d.stand = res.stand;
+      if (z.revision === revision) {
+        sx.dirty = { seiten: {}, recht: false, allgemein: false };
+        geaendert(false);
+      }
+      return api('GET', '/api/seiten').then(function (neu) {      /* Hinweise und Beschriftungen aktualisieren */
+        if (z.sx !== sx || z.revision !== revision) { sx.d.warnungen = neu.warnungen; sxHinweise(); return; }
+        sx.d = neu;
+        z.seitenListe = neu.seiten.map(function (s) { return { name: s.name, label: s.label, fest: s.fest }; });
+        zeigeSeiten(sx.welche);
+      });
     }).catch(function (e) { melde(e.message, 'fehler'); }).then(function () { z.beschaeftigt = false; });
   }
 
@@ -628,6 +742,19 @@
           return ladeUebersicht().then(function () { oeffneSeite(werte.modul, werte.thema); });
         }).catch(function (e) { melde(e.message, 'fehler'); });
       }, 'primaer'));
+    } else if (art === 'frei') {
+      $('[data-neu-titel]').textContent = 'Neue Info-Seite';
+      werte.fussmenue = false;
+      f.appendChild(feld('Adresse (a–z, 0–9, Bindestrich; erscheint als /de/<Adresse>/)', '', setze('name'), { mono: true, max: 50 }));
+      f.appendChild(feld('Titel', '', setze('titel'), { max: 160, breit: true }));
+      f.appendChild(feld('Link im Fuß der Website', 'nein', function (v) { werte.fussmenue = v === 'ja'; }, { auswahl: [['nein', 'nein'], ['ja', 'ja']] }));
+      f.appendChild(knopf('Anlegen', function () {
+        api('POST', '/api/seiten/neu', werte).then(function (r) {
+          melde('Seite angelegt.', 'ok');
+          z.sx = null;
+          return ladeSeitenListe().then(function () { oeffneSeiten(r.name); });
+        }).catch(function (e) { melde(e.message, 'fehler'); });
+      }, 'primaer'));
     } else {
       $('[data-neu-titel]').textContent = 'Neues Modul';
       f.appendChild(feld('Kennung (a–z, 0–9, Bindestrich)', '', setze('id'), { mono: true, max: 50 }));
@@ -691,8 +818,9 @@
         var a = b.getAttribute('data-aktion');
         if (a === 'speichern') { speichern(); }
         if (a === 'vorschau') { vorschau(); }
-        if (a === 'rechtliches') { oeffneRechtliches(b.getAttribute('data-welche')); }
-        if (a === 'rechtliches-speichern') { speichereRechtliches(); }
+        if (a === 'seiten') { oeffneSeiten(b.getAttribute('data-welche')); }
+        if (a === 'seiten-speichern') { speichereSeiten(); }
+        if (a === 'neue-freie-seite') { zeigeNeu('frei'); }
         if (a === 'landkarte') { zeigeLandkarte(); }
         if (a === 'landkarte-speichern') { landkarteSpeichern(); }
         if (a === 'neue-seite') { zeigeNeu('seite'); }
@@ -712,17 +840,18 @@
       if (r) { reiter(r.getAttribute('data-reiter')); }
     });
     $('[data-inhalt]').addEventListener('input', function () { geaendert(true); });
-    $('[data-recht-text]').addEventListener('input', function (e) {
-      if (z.recht) { z.recht.daten.datenschutz.text = e.target.value; geaendert(true); }
+    $('[data-sx-text]').addEventListener('input', function (e) {
+      if (z.sx && z.sx.welche !== 'allgemein') { sxSeite(z.sx.welche).text = e.target.value; sxMarkiere('seite', z.sx.welche); }
     });
     $('[data-bild-datei]').addEventListener('change', function (e) { bildHochladen(e.target.files[0]); e.target.value = ''; });
     document.addEventListener('keydown', function (e) {
       if ((e.ctrlKey || e.metaKey) && e.key === 's') {
         if (z.seite && !$('[data-ansicht="seite"]').hidden) { e.preventDefault(); speichern(); }
-        if (z.recht && !$('[data-ansicht="rechtliches"]').hidden) { e.preventDefault(); speichereRechtliches(); }
+        if (z.sx && !$('[data-ansicht="seiten"]').hidden) { e.preventDefault(); speichereSeiten(); }
       }
     });
     ladeUebersicht();
+    ladeSeitenListe();
   }
 
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', start); } else { start(); }

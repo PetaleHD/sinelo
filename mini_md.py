@@ -7,7 +7,7 @@ Unterstützt: Überschriften (## bis ####), Absätze, Listen (- und 1.), **fett*
 HTML-Blöcke werden nicht roh durchgereicht: Sie werden geparst und nur mit erlaubten Elementen und
 Attributen neu geschrieben (Liste unten). Alles andere (script, style, iframe, on…-Attribute,
 javascript:-Adressen, Kommentare) bricht mit UnsicheresHTML ab, damit der Fehler im Editor und im Build
-sichtbar wird statt still verschluckt. Links nur http(s), relativ oder Anker.
+sichtbar wird statt still verschluckt. Links nur http(s), mailto (einfache Adresse), relativ oder Anker.
 Blöcke trennt eine Leerzeile.
 """
 import html
@@ -43,6 +43,7 @@ INLINE_ELEMENTE = {"i", "b", "em", "strong", "sub", "sup", "code", "lp-formel"}
 _LEER = {"br", "hr", "img"}
 _DATA_ATTR = re.compile(r"^data-[a-z0-9-]{1,40}$")
 _BILD_SRC = re.compile(r"^/static/img/[A-Za-z0-9_-][A-Za-z0-9._/-]{0,200}$")
+_MAILTO = re.compile(r"^mailto:[A-Za-z0-9._%+@{}-]{1,254}$", re.I)   # {} nur für die Variable {{email}} (seiten.py)
 _SCHEMA = re.compile(r"^([a-zA-Z][a-zA-Z0-9+.-]*):")
 
 
@@ -51,6 +52,8 @@ def link_erlaubt(url):
     url = url.strip()
     if not url or any(ord(c) < 33 for c in url) or "\\" in url:
         return False
+    if url[:7].lower() == "mailto:":
+        return bool(_MAILTO.match(url))
     m = _SCHEMA.match(url)
     if m:
         return m.group(1).lower() in ("http", "https") and url.lower().startswith(("http://", "https://"))
@@ -225,7 +228,7 @@ def _liste(zeilen, geordnet):
     return f"<{tag}>" + "".join(f"<li>{_inline(p)}</li>" for p in punkte) + f"</{tag}>"
 
 
-def block_zu_html(block, platzhalter=None):
+def block_zu_html(block, platzhalter=None, umbrueche=False):
     block = block.strip("\n")
     if not block.strip():
         return ""
@@ -249,12 +252,14 @@ def block_zu_html(block, platzhalter=None):
         return _liste(zeilen, False)
     if all(re.match(r"^\d+\.\s+", z) or z.startswith("  ") for z in zeilen):
         return _liste(zeilen, True)
+    if umbrueche:                                 # Zeilenumbruch im Absatz bleibt sichtbar (Anschriften)
+        return "<p>" + "<br>".join(_inline(z.strip()) for z in zeilen) + "</p>"
     return "<p>" + _inline(" ".join(z.strip() for z in zeilen)) + "</p>"
 
 
-def render(text, platzhalter=None):
+def render(text, platzhalter=None, umbrueche=False):
     blocks = re.split(r"\n\s*\n", text.strip("\n"))
-    teile = [block_zu_html(b, platzhalter) for b in blocks]
+    teile = [block_zu_html(b, platzhalter, umbrueche) for b in blocks]
     return "\n".join(t for t in teile if t)
 
 

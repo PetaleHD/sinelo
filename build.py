@@ -17,6 +17,7 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoes
 
 import artefakt_daten
 import rechtliches
+import seiten
 from tools import tokens_css
 
 WURZEL = Path(__file__).resolve().parent
@@ -98,12 +99,18 @@ def umgebung():
                        undefined=StrictUndefined)
 
 
-def basisdaten(module):
+def basisdaten(module, allgemein=None, fuss=None, wurzel=WURZEL):
+    """allgemein/fuss: geprüfte Daten aus seiten.py statt der gespeicherten (Vorschau im Editor)."""
+    if allgemein is None:
+        allgemein = seiten.lade_allgemein(wurzel)
+    if fuss is None:
+        fuss = seiten.lade_fuss(wurzel, allgemein=allgemein)
     tokens = json.loads((WURZEL / "tokens.json").read_text(encoding="utf-8"))
     farben = {t["name"]: t["value"] for t in tokens["color"]["tokens"]}
     return {"csp": CSP, "farben": farben, "versionen": VERSIONEN, "module": module, "lang": "de",
             "nav": "", "seitenleiste": True, "mit_formeln": False, "thema_id": "", "thema_titel": "",
-            "url_de": "/de/", "url_en": "/en/", "beschreibung": "Sinelo: ruhige Lernplattform für Elektrotechnik-Grundlagen."}
+            "url_de": "/de/", "url_en": "/en/", "fuss": fuss, "entwurf_hinweis": allgemein["entwurf_hinweis"],
+            "beschreibung": "Sinelo: ruhige Lernplattform für Elektrotechnik-Grundlagen."}
 
 
 def thema_seite(env, basis, a, module, teile=None, csp=None):
@@ -127,18 +134,24 @@ def thema_seite(env, basis, a, module, teile=None, csp=None):
     return env.get_template("thema.html").render(**daten)
 
 
-RECHTLICH_TITEL = {"impressum": "Impressum", "datenschutz": "Datenschutz"}
-
-
-def rechtliche_seite(env, basis, name, daten, csp=None):
-    """HTML von Impressum oder Datenschutz. daten: geprüfte Daten (rechtliches.pruefe), Vorschau im Editor
-    übergibt ungespeicherte; csp: optional abweichende CSP (Vorschau)."""
-    kontext = rechtliches.kontexte(daten)[name]
+def seite_rendern(env, basis, name, seite, recht, csp=None):
+    """HTML einer festen oder freien Seite. seite: geprüfte Seite (seiten.pruefe_seite), recht: rechtliches.lade();
+    Vorschau im Editor übergibt ungespeicherte Daten; csp: optional abweichende CSP (Vorschau)."""
+    info = seiten.FEST.get(name, {})
+    ph = {}
+    if "liste" in info.get("platzhalter", ()):
+        ph["liste"] = env.get_template("_lizenzliste.html").render(versionen=VERSIONEN).strip()
+    k = seiten.kontext(name, seite, recht, ph)
     d = dict(basis)
-    d.update(titel=RECHTLICH_TITEL[name], seitenleiste=False, url_de=f"/de/{name}/", recht=kontext)
+    d.update(titel=k["tab"], seite=k, seitenleiste=info.get("seitenleiste", False), lang=info.get("lang", "de"),
+             nav=info.get("nav", ""), url_de=info.get("url", f"/de/{name}/"))
+    if info.get("lang") == "en":
+        d.update(url_en=info["url"], url_de="/de/")
+    if k["beschreibung"]:
+        d["beschreibung"] = k["beschreibung"]
     if csp:
         d["csp"] = csp
-    return env.get_template(f"{name}.html").render(**d)
+    return env.get_template(info.get("vorlage", "seite.html")).render(**d)
 
 
 def module_mit_aufwand(module, artefakte):
@@ -161,7 +174,8 @@ def baue(ziel):
     ziel.mkdir(parents=True)
 
     module = lade_module()
-    basis = basisdaten(module)
+    alle_seiten = seiten.lade_alle(WURZEL)
+    basis = basisdaten(module, fuss=seiten.lade_fuss(WURZEL, alle_seiten))
     farben = basis["farben"]
     tokens = json.loads((WURZEL / "tokens.json").read_text(encoding="utf-8"))
 
@@ -197,20 +211,10 @@ def baue(ziel):
 
     env = umgebung()
 
-    def seite(ausgabe, vorlage, **kw):
-        daten = dict(basis)
-        daten.update(kw)
-        schreibe(ziel / ausgabe, env.get_template(vorlage).render(**daten))
-
-    seite("de/index.html", "startseite.html", titel="Elektrotechnik verstehen")
-    seite("de/module/index.html", "module.html", titel="Module", nav="module", url_de="/de/module/",
-          beschreibung="Landkarte der Sinelo-Module, mit Regelungstechnik als erstem Modul.")
     recht = rechtliches.lade(WURZEL)
-    for name in ("impressum", "datenschutz"):
-        schreibe(ziel / f"de/{name}/index.html", rechtliche_seite(env, basis, name, recht))
-    seite("de/lizenzen/index.html", "lizenzen.html", titel="Lizenzen", seitenleiste=False, url_de="/de/lizenzen/")
-    seite("en/index.html", "en_start.html", titel="Home", lang="en", url_en="/en/", seitenleiste=False,
-          beschreibung="Sinelo: calm learning platform for electrical engineering fundamentals. English version coming soon.")
+    for name, sd in alle_seiten.items():
+        ausgabe = seiten.FEST[name]["ausgabe"] if name in seiten.FEST else f"de/{name}/index.html"
+        schreibe(ziel / ausgabe, seite_rendern(env, basis, name, sd, recht))
 
     for a in artefakte:
         url = f"de/{a['modul']}/{a['thema']}/index.html"

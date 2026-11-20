@@ -10,7 +10,8 @@ Stand: Entwurf, nichts veröffentlicht. Kein Angebot der TU Braunschweig.
 build.py                  Python-Build (Jinja2): Vorlagen + Inhalte -> dist/
 mini_md.py                kleiner Markdown-Umsetzer für Artefakt-Texte
 artefakt_daten.py         Aufgaben/Kurzfragen als Daten: Schema, Prüfung, HTML der Bausteine
-rechtliches.py            Impressum und Datenschutz als Daten: Felder, Prüfung, Aufbereitung für die Vorlagen
+rechtliches.py            Angaben für Impressum und Datenschutz: Felder, Prüfung, Variablen
+seiten.py                 feste und freie Seiten als Markdown-Daten: Kopf, Variablen, Abschnitte, Fuß, Hinweise
 editor/                   Web-Editor (Abschnitt „Editor“), Dienst sinelo-editor
 tokens.json               Design System „Lehrbuch Dunkelgrün“ (verbindlich)
 tools/tokens_css.py       erzeugt tokens.css aus tokens.json
@@ -18,7 +19,7 @@ tools/logo_verkleinern.py verkleinert die Logos für das Web (reines Python, nur
 tools/logo_svg_erzeugen.py erzeugt die Logo-SVGs aus den Messwerten (tools/logo_masse.py, logo_welle_*.json); braucht fontTools (nur dort)
 tools/symbol_png_erzeugen.py erzeugt die PNG-Symbole für das Manifest in reinem Python (kein Rasterizer)
 tools/logo_vergleich_bauen.py baut tools/logo-vergleich/index.html (PNG und SVG im Sichtvergleich)
-templates/                Seitenvorlagen (Basis, Start, Module, Thema, Impressum, Datenschutz, Lizenzen, EN)
+templates/                Seitenvorlagen (Basis, Seite (Start, Impressum, Datenschutz, Lizenzen, EN und freie Seiten), Module, Thema)
 static/css/site.css       Seitenstil, nur Tokens
 static/js/                Bausteine <lp-…> (Vanilla Web Components), Reiter, Pomodoro, Lernplan, Service-Worker-Start
 static/sw.template.js     Service Worker, Version und Dateiliste setzt build.py
@@ -26,7 +27,9 @@ static/img/               Logo als SVG (sinelo-logo.svg für die Kopfleiste, sin
                           die älteren verkleinerten PNGs (sinelo-logo-kopf.png, sinelo-logo-gruen.png) werden nicht mehr verwendet
 vendor/                   KaTeX 0.16.11 und Schriften (Nunito Sans, Source Code Pro) lokal, mit Lizenzen
 inhalt/module.json        Modulübersicht (Landkarte)
-inhalt/rechtliches/       impressum.json, datenschutz.json (Verantwortlicher, Kontakt), datenschutz.md (übrige Abschnitte)
+inhalt/rechtliches/       impressum.json, datenschutz.json (Angaben, als Variablen {{name}} usw. in den Seitentexten nutzbar)
+inhalt/seiten/            startseite.md, module.md, impressum.md, datenschutz.md, lizenzen.md, en-start.md, freie Seiten <name>.md,
+                          allgemein.json (Fußtext, Fußlinks, Entwurfs-Hinweis); seiten.py prüft und rendert
 artefakte/<modul>/<thema>/  Artefakt-Format: artefakt.json, inhalt.de.md, aufgaben.json, kurzfragen.json,
                           pruefung.py, widget.js (nur bei Simulationen)
                           Module: regelungstechnik (1 Thema), get (5 Seiten, siehe „GET-Modul“)
@@ -111,12 +114,19 @@ plus Jinja2 und PyJWT.
 - **Bearbeiten:** links Module und Seiten, rechts Reiter Text (Markdown mit LaTeX), Aufgaben (Lösungsschritte mit Hinweis,
   Formeln, Erklärung; Antwortfelder mit Sollwert, Toleranz, Einheit), Kurzfragen (Frage, Optionen, richtige, Erklärung),
   Einstellungen (Titel, Lernziele, Status Entwurf/im Council), Verlauf. Vorschau im echten Design (gleiche Vorlagen, CSS, Bausteine).
-- **Rechtliches:** links Impressum und Datenschutz. Impressum: Name, Anschrift, E-Mail (Pflicht), Telefon, Umsatzsteuer-Hinweis,
-  Aufsicht/Register, abweichend Verantwortliche (optional). Datenschutz: Verantwortlicher und Kontakt (leer = Angaben aus dem
-  Impressum) und der Text als Markdown (`## Abschnitt`, gleiche Abdichtung wie Thementexte; `[AUSFÜLLEN]` wird als Platzhalter
-  markiert). Felder nur als Klartext (kein HTML, Längenlimits, E-Mail-Format), Vorschau im echten Design, Speichern als ein
-  Git-Commit, gleiche Zugangs-, CSRF- und Pfadprüfungen wie bei Seiten. Neue Datei `rechtliches.py` steht in der Unit unter
-  `ReadOnlyPaths` (nach `git pull` `editor-einrichten.sh` erneut ausführen).
+- **Seiten:** links Liste aller festen Seiten (Startseite, Modulübersicht, Impressum, Datenschutz, Lizenzen, englische
+  Startseite), der freien Info-Seiten und „Fuß und Hinweise“. Je Seite Titel, Tab-Titel, Meta-Beschreibung, Beschriftung
+  und der Text als Markdown (gleiche Abdichtung wie Thementexte, `## Abschnitt`, kein rohes HTML, Links nur http(s),
+  mailto, relativ). Datei `inhalt/seiten/<name>.md` mit Kopf (`---` / `titel: …`). Variablen `{{name}}`, `{{anschrift}}`,
+  `{{email}}`, `{{telefon}}`, `{{ust_hinweis}}`, `{{aufsicht_register}}`, `{{verantwortlich_abweichend}}`,
+  `{{verantwortlicher}}`, `{{kontakt}}` (Werte escaped; leere Pflichtangabe = `[AUSFÜLLEN]`, leere optionale Angabe lässt
+  ihre Zeile weg, leere Abschnitte entfallen). Impressum und Datenschutz zeigen zusätzlich das Feld-Formular der Angaben.
+  `[[liste]]` auf der Lizenzseite setzt die Bibliotheksliste ein. „Neue Info-Seite“ legt `/de/<name>/` an (optional
+  Link im Fuß). Fuß und Hinweise: Fußtext (u. a. Hinweis zur TU Braunschweig), Fußlinks (Impressum, Datenschutz, Lizenzen),
+  Entwurfs-Hinweis auf Themenseiten. **Nichts ist gesperrt**; der Editor zeigt nur einen dezenten Hinweis, wenn z. B. der
+  Impressum-Link oder eine Pflichtangabe fehlt. Speichern als ein Git-Commit, gleiche Zugangs-, CSRF- und Pfadprüfungen
+  wie bei Themenseiten. Neues Modul `seiten.py` steht in der Unit unter `ReadOnlyPaths` (nach `git pull`
+  `editor-einrichten.sh` erneut ausführen).
 - **Neue Seiten und Module**, Landkarte ordnen (Reihenfolge, Titel, verfügbar/in Vorbereitung), Bilder hochladen
   (PNG, JPEG, WebP, SVG bis 5 MB; Typ am Inhalt erkannt, SVG mit Skripten/Event-Handlern/externen Verweisen abgelehnt
   und bereinigt neu geschrieben, Dateinamen bereinigt, nie überschrieben).
@@ -135,7 +145,7 @@ plus Jinja2 und PyJWT.
 `damp-math-808d.cloudflareaccess.com`, AUD aus `~/.config/sinelo-editor/access.aud`, optional E-Mail-Liste); ohne Token wird
 nichts ausgeliefert, auch keine statischen Dateien. Host-Header-Prüfung. Schreiben nur per POST mit passendem `Origin`,
 JSON, CSRF-Token (an die Person gebunden) und Größenlimit. Strenge Namensmuster und Auflösen der Pfade (keine Traversal,
-keine Symlinks); geschrieben wird nur in `artefakte/`, `inhalt/module.json` und `static/img/uploads/`. Git ohne Shell mit
+keine Symlinks); geschrieben wird nur in `artefakte/`, `inhalt/module.json`, `inhalt/seiten/`, `inhalt/rechtliches/` und `static/img/uploads/`. Git ohne Shell mit
 Argumentliste und Zeitlimit. Antworten mit CSP ohne Inline-Skripte, `frame-ancestors 'none'`, `nosniff`, `no-store`.
 Die Vorschau ist eine eigene Route mit CSP `sandbox allow-scripts` (eigener, undurchsichtiger Ursprung, auch im neuen
 Tab; der Rahmen im Editor hat `sandbox="allow-scripts"` ohne `allow-same-origin`): Skripte der Vorschau erreichen weder
@@ -187,7 +197,7 @@ Code-Änderungen: `sudo systemctl restart sinelo-editor` (als verwalter).
   steht auf „nicht geprueft“ und ist auf der Seite als Entwurf gekennzeichnet.
 - **Englisch:** nur Hinweisseite; Übersetzung und Sprach-Gutachter fehlen.
 - **KI-Tutor:** zurückgestellt, nur Platzhalter-Karte ohne Aufruf. Backend, Konten, Kontingent, Bezahlung fehlen.
-- **Rechtliches:** Impressum und Datenschutz stehen als Daten in `inhalt/rechtliches/` und werden im Editor (Bereich „Rechtliches“)
+- **Rechtliches:** Impressum und Datenschutz stehen als Texte in `inhalt/seiten/` und Angaben in `inhalt/rechtliches/` und werden im Editor (Bereich „Seiten“)
   gepflegt. Leere Pflichtfelder (Name, Anschrift, E-Mail) erscheinen als `[AUSFÜLLEN]` mit Hinweis „Gerüst“, leere optionale
   Felder entfallen. Rechtliche Prüfung steht aus; Lizenz der eigenen Inhalte festlegen.
 - **Logo:** SVG-Fassungen und quadratisches Symbol sind da (Abschnitt „Logo“), mit brand-Grün. Offen: Luis prüft den Sichtvergleich

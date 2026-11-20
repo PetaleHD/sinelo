@@ -1,24 +1,20 @@
-"""Impressum und Datenschutz als Daten: Schema, Prüfung, Aufbereitung für die Vorlagen.
+"""Angaben für Impressum und Datenschutz als Daten: Felder, Prüfung, Variablen für die Seitentexte.
 
 Dateien in inhalt/rechtliches/:
   impressum.json    feste Felder (FELDER_IMPRESSUM), alles Klartext ohne HTML
   datenschutz.json  Verantwortlicher und Kontakt (FELDER_DATENSCHUTZ), leer = Angaben aus dem Impressum
-  datenschutz.md    übrige Abschnitte, Markdown über mini_md (gleiche Abdichtung wie Thementexte);
-                    jede Zeile "## Titel" beginnt einen Abschnitt, "[AUSFÜLLEN]" wird als Platzhalter markiert
+Die Seitentexte selbst (Markdown, mit den Feldern als Variablen {{name}} usw.) liegen in inhalt/seiten/, siehe seiten.py.
 
-Pflichtfelder zeigen bei leerem Wert den Platzhalter, optionale Felder werden dann weggelassen.
-Der "Gerüst"-Hinweis erscheint nur, solange ein Pflichtfeld leer ist (oder im Datenschutztext noch [AUSFÜLLEN] steht).
-Die Vorlagen escapen alle Werte (Jinja-Autoescape); die Prüfung lehnt zusätzlich < und > in Feldern ab.
+Pflichtfelder zeigen bei leerem Wert den Platzhalter, optionale Felder lassen ihre Zeile weg.
+Die Prüfung lehnt < und > in Feldern ab; seiten.py escaped die Werte beim Einsetzen zusätzlich.
 """
 import json
 import re
 from pathlib import Path
 
 import artefakt_daten
-import mini_md
 
 PLATZHALTER = "[AUSFÜLLEN]"
-TEXT_MAX = 30_000
 Datenfehler = artefakt_daten.Datenfehler
 
 # (Schlüssel, Beschriftung, höchstens Zeichen, mehrzeilig, Pflicht)
@@ -70,39 +66,9 @@ def pruefe_impressum(daten):
     return _pruefe_felder(daten, FELDER_IMPRESSUM, "Impressum")
 
 
-def abschnitte_datenschutz(text):
-    """Teilt den Datenschutztext an '## Titel'-Zeilen und rendert jeden Abschnitt: [{titel, html}]."""
-    teile = re.split(r"(?m)^## +(.+)$", text)
-    if teile[0].strip():
-        raise Datenfehler("Datenschutztext: muss mit einer Zeile '## Überschrift' beginnen")
-    if len(teile) < 3:
-        raise Datenfehler("Datenschutztext: mindestens ein Abschnitt (Zeile '## Überschrift') nötig")
-    aus = []
-    for i in range(1, len(teile) - 1, 2):
-        titel = teile[i].strip()
-        if len(titel) > 200:
-            raise Datenfehler("Datenschutztext: Überschriften höchstens 200 Zeichen")
-        aus.append({"titel": titel, "html": _platzhalter_markieren(mini_md.render(teile[i + 1]))})
-    return aus
-
-
-def _platzhalter_markieren(text):
-    """[AUSFÜLLEN] im Text (nicht in Tags und Attributen) als <mark> auszeichnen."""
-    marke = f'<mark class="platzhalter">{PLATZHALTER}</mark>'
-    teile = re.split(r"(<[^>]*>)", text)       # in Attributen sind < und > maskiert, Tags also zuverlässig erkennbar
-    return "".join(t if t.startswith("<") else t.replace(PLATZHALTER, marke) for t in teile)
-
-
 def pruefe_datenschutz(daten):
-    """Gibt {verantwortlicher, kontakt, text} zurück; wirft Datenfehler / mini_md.UnsicheresHTML."""
-    if not isinstance(daten, dict):
-        raise Datenfehler("Datenschutz: Objekt erwartet")
-    text = daten.get("text", "")
-    d = _pruefe_felder({k: v for k, v in daten.items() if k != "text"}, FELDER_DATENSCHUTZ, "Datenschutz")
-    text = artefakt_daten._text(text, "Datenschutztext", TEXT_MAX)
-    d["text"] = text.replace("\r\n", "\n").replace("\r", "\n").strip("\n") + "\n"
-    abschnitte_datenschutz(d["text"])         # wirft bei unerlaubtem HTML oder fehlenden Überschriften
-    return d
+    """Gibt {verantwortlicher, kontakt} zurück; der Text der Seite liegt in inhalt/seiten/datenschutz.md."""
+    return _pruefe_felder(daten, FELDER_DATENSCHUTZ, "Datenschutz")
 
 
 def pruefe(daten):
@@ -117,8 +83,7 @@ def pruefe(daten):
 
 def pfade(wurzel):
     o = Path(wurzel) / "inhalt/rechtliches"
-    return {"ordner": o, "impressum": o / "impressum.json", "datenschutz_json": o / "datenschutz.json",
-            "datenschutz_md": o / "datenschutz.md"}
+    return {"ordner": o, "impressum": o / "impressum.json", "datenschutz": o / "datenschutz.json"}
 
 
 def lade(wurzel):
@@ -128,44 +93,33 @@ def lade(wurzel):
     def json_lesen(pfad):
         return json.loads(pfad.read_text(encoding="utf-8")) if pfad.is_file() else {}
 
-    ds = json_lesen(p["datenschutz_json"])
-    if not isinstance(ds, dict):
-        raise Datenfehler("datenschutz.json: Objekt erwartet")
-    ds["text"] = p["datenschutz_md"].read_text(encoding="utf-8") if p["datenschutz_md"].is_file() else ""
-    if not ds["text"].strip():
-        raise Datenfehler("datenschutz.md fehlt oder ist leer")
-    return pruefe({"impressum": json_lesen(p["impressum"]), "datenschutz": ds})
+    return pruefe({"impressum": json_lesen(p["impressum"]), "datenschutz": json_lesen(p["datenschutz"])})
 
 
 def dateitexte(daten):
     """Geprüfte Daten -> {Dateiname: Text} für das Speichern."""
     def js(d):
         return json.dumps(d, ensure_ascii=False, indent=2) + "\n"
-    ds = dict(daten["datenschutz"])
-    text = ds.pop("text")
-    return {"impressum.json": js(daten["impressum"]), "datenschutz.json": js(ds), "datenschutz.md": text}
+    return {"impressum.json": js(daten["impressum"]), "datenschutz.json": js(daten["datenschutz"])}
 
 
-# ---------- Aufbereitung für die Vorlagen ----------
-
-def _zeilen(text):
+def zeilen(text):
     return [z for z in text.split("\n") if z] if text else []
 
 
-def kontexte(daten):
-    """Geprüfte Daten -> {"impressum": Kontext, "datenschutz": Kontext} (Variable recht in den Vorlagen)."""
+def variablen(daten):
+    """Geprüfte Daten -> {Name: Text} für die Variablen {{name}} in den Seitentexten (Zeilen mit \\n getrennt).
+    verantwortlicher: Angabe aus datenschutz.json, sonst Name und Anschrift des Impressums; kontakt: sonst E-Mail."""
     i, d = daten["impressum"], daten["datenschutz"]
-    imp = {
-        "name": i["name"], "anschrift": _zeilen(i["anschrift"]), "email": i["email"], "telefon": i["telefon"],
-        "ust_hinweis": i["ust_hinweis"], "aufsicht_register": _zeilen(i["aufsicht_register"]),
-        "verantwortlich_abweichend": _zeilen(i["verantwortlich_abweichend"]),
-    }
-    imp["geruest"] = not (imp["name"] and imp["anschrift"] and imp["email"])
-    verantwortlicher = _zeilen(d["verantwortlicher"])
-    if not verantwortlicher and imp["name"] and imp["anschrift"]:
-        verantwortlicher = [imp["name"]] + imp["anschrift"]
-    kontakt = d["kontakt"] or imp["email"]
-    abschnitte = abschnitte_datenschutz(d["text"])
-    ds = {"verantwortlicher": verantwortlicher, "kontakt": kontakt, "abschnitte": abschnitte,
-          "geruest": not (verantwortlicher and kontakt) or PLATZHALTER in d["text"]}
-    return {"impressum": imp, "datenschutz": ds}
+    v = dict(i)
+    verantwortlicher = "\n".join(zeilen(d["verantwortlicher"]))
+    if not verantwortlicher and i["name"] and i["anschrift"]:
+        verantwortlicher = i["name"] + "\n" + "\n".join(zeilen(i["anschrift"]))
+    v["verantwortlicher"] = verantwortlicher
+    v["kontakt"] = d["kontakt"] or i["email"]
+    return v
+
+
+# Pflicht: leer -> Platzhalter [AUSFÜLLEN]; alle anderen Variablen: leer -> die Zeile mit der Variablen entfällt
+PFLICHT_VARIABLEN = ("name", "anschrift", "email", "verantwortlicher", "kontakt")
+VARIABLEN = tuple(f[0] for f in FELDER_IMPRESSUM) + ("verantwortlicher", "kontakt")

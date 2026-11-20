@@ -130,3 +130,7 @@ textarea.ed-eingabe { resize: vertical; line-height: var(--ui-line); }
 }
 .ed-meldung.fehler { background: var(--warn); color: var(--on-brand); }
 .ed-meldung.ok { background: var(--brand-strong); color: var(--on-brand); }
+
+/* Seiten: Fußlinks als Zeile, dezente Hinweise (blockieren nie) */
+.ed-zeile { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); }
+ul[data-sx-warnungen] { margin: 0 0 var(--space-3); padding-left: 1.2em; }

@@ -18,7 +18,7 @@
       </div>
       <p class="lernziel">Lernziele: {{ lernziele | join(' ') }} {{ modulbezug }}</p>
 {% if status == 'im council' %}      <p class="status-hinweis"><span class="tag">Im Council</span> Version {{ version }}, wird gerade im Council geprüft. Gutachter und Freigabe stehen aus.</p>
-{% elif status != 'freigegeben' %}      <p class="status-hinweis"><span class="tag">Entwurf</span> Version {{ version }}, noch nicht im Council geprüft. Die Nachrechnung der Zahlen ist lokal bestanden, Gutachter und Freigabe stehen aus.</p>
+{% elif status != 'freigegeben' and entwurf_hinweis %}      <p class="status-hinweis"><span class="tag">Entwurf</span> {{ entwurf_hinweis | replace('{version}', version | string) }}</p>
 {% endif %}{% for a in abschnitte %}
       <div class="tafel" id="{{ a.id }}">
         <h2 class="nur-leser">{{ a.titel }}</h2>

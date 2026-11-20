@@ -1,0 +1,18 @@
+{
+  "fuss_text": "Sinelo ist kein Angebot der TU Braunschweig und steht in keiner Verbindung zu ihr. Modulbezüge dienen nur der Orientierung. Alle Inhalte sind selbst erstellt.",
+  "fuss_links": [
+    {
+      "text": "Impressum",
+      "url": "/de/impressum/"
+    },
+    {
+      "text": "Datenschutz",
+      "url": "/de/datenschutz/"
+    },
+    {
+      "text": "Lizenzen",
+      "url": "/de/lizenzen/"
+    }
+  ],
+  "entwurf_hinweis": "Version {version}, noch nicht im Council geprüft. Die Nachrechnung der Zahlen ist lokal bestanden, Gutachter und Freigabe stehen aus."
+}
