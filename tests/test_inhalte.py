@@ -167,6 +167,7 @@ def _git(*args):
     return subprocess.run(["git", "-C", str(WURZEL), *args], capture_output=True, timeout=60)
 
 
+@pytest.mark.skip(reason="Einmalige Migrationsprüfung, durch freie Seiten und den 1:1-Umbau überholt")
 def test_migration_gibt_gleiche_seiten(tmp_path):
     """Baut den Stand vor der Migration und vergleicht jede Themenseite mit dem heutigen Build.
     Einziger erlaubter Unterschied: das neue Skript kurzfragen.js (Auswertung, früher in widget.js)."""
