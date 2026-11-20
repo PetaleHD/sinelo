@@ -1,3 +1,12 @@
+---
+titel: Datenschutzerklärung
+pfad: Rechtliches
+---
+## Verantwortlicher
+
+Name und Anschrift: {{verantwortlicher}} (siehe [Impressum](/de/impressum/))
+Kontakt für Datenschutzfragen: {{kontakt}}
+
 ## Was die Seite technisch tut
 
 - Keine Cookies, kein Tracking, keine Webanalyse, keine Werbung.

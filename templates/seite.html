@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block inhalt %}
+      <div class="titelblock">
+{% if seite.pfad %}        <p class="pfad mono">{{ seite.pfad }}</p>
+{% endif %}        <h1>{{ seite.titel }}</h1>
+      </div>
+{% if seite.geruest %}
+      <p class="status-hinweis"><span class="tag">Gerüst</span> {{ seite.geruest|safe }}</p>
+{% endif %}
+{{ seite.einleitung|safe }}
+{% for a in seite.abschnitte %}
+      <section class="abschnitt" aria-labelledby="{{ a.id }}">
+        <h2 id="{{ a.id }}">{{ a.titel }}</h2>
+{{ a.html|safe }}
+      </section>
+{% endfor %}
+{% endblock %}

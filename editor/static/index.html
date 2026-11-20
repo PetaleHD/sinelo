@@ -26,15 +26,13 @@
       <summary>Module und Seiten</summary>
       <div data-liste></div>
       <div class="ed-modul">
-        <h2>Rechtliches</h2>
-        <ul class="ed-themen">
-          <li><button type="button" class="ed-thema" data-aktion="rechtliches" data-welche="impressum">Impressum</button></li>
-          <li><button type="button" class="ed-thema" data-aktion="rechtliches" data-welche="datenschutz">Datenschutz</button></li>
-        </ul>
+        <h2>Seiten</h2>
+        <ul class="ed-themen" data-seiten-liste></ul>
       </div>
       <div class="ed-liste-knoepfe">
         <button type="button" class="knopf sekundaer" data-aktion="landkarte">Landkarte ordnen</button>
-        <button type="button" class="knopf sekundaer" data-aktion="neue-seite">Neue Seite</button>
+        <button type="button" class="knopf sekundaer" data-aktion="neue-seite">Neue Themenseite</button>
+        <button type="button" class="knopf sekundaer" data-aktion="neue-freie-seite">Neue Info-Seite</button>
         <button type="button" class="knopf sekundaer" data-aktion="neues-modul">Neues Modul</button>
       </div>
     </details>
@@ -107,29 +105,30 @@
       </div>
     </section>
 
-    <section data-ansicht="rechtliches" hidden>
+    <section data-ansicht="seiten" hidden>
       <div class="ed-seitenkopf">
         <div>
-          <p class="mono ed-pfad">Rechtliches</p>
-          <h1 data-recht-titel>Impressum</h1>
-          <span class="ed-geaendert" data-geaendert-recht hidden>ungespeichert</span>
+          <p class="mono ed-pfad" data-sx-adresse>Seiten</p>
+          <h1 data-sx-titel>Seiten</h1>
+          <span class="ed-geaendert" data-geaendert-sx hidden>ungespeichert</span>
         </div>
         <div class="ed-seitenknoepfe">
-          <input type="text" class="ed-eingabe" data-recht-nachricht placeholder="Was wurde geändert? (optional)" aria-label="Beschreibung der Änderung" maxlength="200">
-          <button type="button" class="knopf primaer" data-aktion="rechtliches-speichern">Speichern</button>
+          <input type="text" class="ed-eingabe" data-sx-nachricht placeholder="Was wurde geändert? (optional)" aria-label="Beschreibung der Änderung" maxlength="200">
+          <button type="button" class="knopf primaer" data-aktion="seiten-speichern">Speichern</button>
         </div>
       </div>
-      <p class="ed-hilfe">Impressum und Datenschutz werden gemeinsam gespeichert (ein Commit). Nur Klartext, kein HTML.
-        Leere Pflichtfelder erscheinen auf der Seite als <code>[AUSFÜLLEN]</code>, leere optionale Felder entfallen;
-        der Hinweis „Gerüst“ verschwindet, sobald alle Pflichtfelder gefüllt sind. Der Hinweis zur TU Braunschweig bleibt fest.
-        <b>Veröffentlichen</b> (oben) bringt die Änderung auf die Seite.</p>
-      <div data-recht-panel="impressum" class="ed-formular" hidden></div>
-      <div data-recht-panel="datenschutz" hidden>
-        <div class="ed-formular" data-recht-datenschutz-felder></div>
-        <p class="ed-hilfe">Weitere Abschnitte als Markdown. Jeder Abschnitt beginnt mit <code>## Überschrift</code>.
-          <code>[AUSFÜLLEN]</code> erscheint als Platzhalter und hält den Hinweis „Gerüst“ aufrecht. Link zum Impressum:
-          <code>[Impressum](/de/impressum/)</code>.</p>
-        <textarea class="ed-text mono" data-recht-text spellcheck="true" aria-label="Datenschutztext (Markdown)"></textarea>
+      <ul class="ed-hilfe" data-sx-warnungen hidden></ul>
+      <p class="ed-hilfe">Alle Seiten und Texte sind frei änderbar, nichts ist gesperrt. Gespeichert wird als Git-Commit
+        (alle geänderten Seiten und Angaben zusammen), <b>Veröffentlichen</b> (oben) bringt die Änderung auf die Website.
+        Nur Klartext und sicheres Markdown, kein beliebiges HTML.</p>
+      <div data-sx-seite>
+        <div class="ed-formular" data-sx-kopf></div>
+        <div class="ed-formular" data-sx-angaben hidden></div>
+        <p class="ed-hilfe" data-sx-hilfe></p>
+        <textarea class="ed-text mono" data-sx-text spellcheck="true" aria-label="Text der Seite (Markdown)"></textarea>
+      </div>
+      <div data-sx-allgemein hidden>
+        <div class="ed-formular" data-sx-allg></div>
       </div>
     </section>
 

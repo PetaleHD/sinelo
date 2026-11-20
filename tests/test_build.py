@@ -112,22 +112,31 @@ def test_header_favicon_und_manifest_nutzen_svg(dist):
 
 
 def test_impressum_und_datenschutz_passen_zu_den_daten(dist):
-    """Platzhalter und Gerüst-Hinweis genau dann, wenn ein Pflichtfeld leer ist (Inhalt pflegt Luis im Editor)."""
+    """Nur Konsistenz (Inhalt pflegt Luis im Editor): Gerüst-Hinweis genau dann, wenn eine Pflichtangabe leer ist
+    oder im Text noch [AUSFÜLLEN] steht; leere optionale Angaben lassen ihre Zeile weg."""
     import rechtliches
+    import seiten
     from conftest import WURZEL
     daten = rechtliches.lade(WURZEL)
     leer = [k for k in ("name", "anschrift", "email") if not daten["impressum"].get(k, "").strip()]
+    text = seiten.lade_seite(WURZEL, "impressum")["text"]
     imp = (dist / "de/impressum/index.html").read_text(encoding="utf-8")
-    assert imp.count('<mark class="platzhalter">[AUSFÜLLEN]</mark>') >= len(leer)
-    assert ("Gerüst" in imp) == bool(leer)
-    for feld, titel in (("telefon", "Telefon"), ("verantwortlich_abweichend", "Verantwortlich für den Inhalt")):
-        if not daten["impressum"].get(feld, "").strip():
-            assert titel not in imp
-    ds = (dist / "de/datenschutz/index.html").read_text(encoding="utf-8")
-    assert "Hinweis zur TU Braunschweig" in imp and "<h1>Datenschutzerklärung</h1>" in ds
-    fuss = (dist / "de/index.html").read_text(encoding="utf-8")
-    assert "kein Angebot der TU Braunschweig" in fuss
-    assert "kein Angebot der TU Braunschweig" in imp or "kein Angebot der TU Braunschweig" in fuss
+    assert ("Gerüst" in imp) == bool(leer or "[AUSFÜLLEN]" in text)
+    for feld, marke in (("telefon", "Telefon:"), ("ust_hinweis", "Umsatzsteuer-Identifikationsnummer")):
+        if "{{" + feld + "}}" in text and not daten["impressum"].get(feld, "").strip():
+            assert marke not in imp
+    assert "<h1>" in (dist / "de/datenschutz/index.html").read_text(encoding="utf-8")
+
+
+def test_fuss_kommt_aus_den_daten(dist):
+    import seiten
+    from conftest import WURZEL
+    fuss = seiten.lade_fuss(WURZEL)
+    html = (dist / "de/index.html").read_text(encoding="utf-8")
+    teil = html[html.index("<footer"):]
+    for l in fuss["links"]:
+        assert f'<a href="{l["url"]}">' in teil
+    assert (fuss["text"] in teil) if fuss["text"] else "<p>" not in teil
 
 
 def test_keine_originallogos_oder_tu_dateien(dist):
@@ -173,9 +182,12 @@ GET_THEMEN = ("grundlagen", "gleichstromnetzwerke", "elektrostatik", "stroemungs
 
 
 def test_get_seiten_mit_landkarte_und_entwurfskennzeichnung(dist):
+    import seiten
+    from conftest import WURZEL
     for thema in GET_THEMEN:
         html = (dist / f"de/get/{thema}/index.html").read_text(encoding="utf-8")
-        assert "Entwurf" in html and "noch nicht im Council geprüft" in html, thema
+        if seiten.lade_allgemein(WURZEL)["entwurf_hinweis"]:      # Text pflegt Luis im Editor, Kennzeichnung ist änderbar
+            assert "Entwurf" in html, thema
         assert 'class="modul modulkarte"' in html, thema
         for andere in GET_THEMEN:                       # Landkarte verlinkt alle anderen Seiten des Moduls
             if andere != thema:

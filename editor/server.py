@@ -29,6 +29,7 @@ sys.path.insert(0, str(ORDNER.parent))
 import artefakt_daten  # noqa: E402
 import mini_md  # noqa: E402
 import rechtliches  # noqa: E402
+import seiten  # noqa: E402
 
 from editor import konfig as konfig_modul  # noqa: E402
 from editor import bilder  # noqa: E402
@@ -213,11 +214,14 @@ class Anfrage(BaseHTTPRequestHandler):
         m = re.fullmatch(SEITE + r"/stand/([0-9a-f]{7,40})", pfad)
         if m:
             return self.json(200, app.repo.stand_von(m.group(1), m.group(2), m.group(3)))
-        if pfad == "/api/rechtliches":
-            d = app.repo.rechtliches_lade()
+        if pfad == "/api/seiten":
+            d = app.repo.seiten_lade()
             d["felder"] = {"impressum": [dict(zip(FELD_SCHLUESSEL, f)) for f in rechtliches.FELDER_IMPRESSUM],
                            "datenschutz": [dict(zip(FELD_SCHLUESSEL, f)) for f in rechtliches.FELDER_DATENSCHUTZ]}
-            d["text_max"] = rechtliches.TEXT_MAX
+            d["kopf_felder"] = [dict(zip(("name", "beschriftung", "max", "pflicht"), f)) for f in seiten.KOPF_FELDER]
+            d["text_max"] = seiten.TEXT_MAX
+            d["variablen"] = list(rechtliches.VARIABLEN)
+            d["platzhalter"] = {n: list(i.get("platzhalter", ())) for n, i in seiten.FEST.items()}
             return self.json(200, d)
         if pfad == "/api/veroeffentlichen":
             return self.json(200, app.veroeffentlicher.zustand())
@@ -285,14 +289,17 @@ class Anfrage(BaseHTTPRequestHandler):
                 kennung = app.vorschau.erstelle(modul, thema, daten, claims.get("email") or claims.get("sub"))
                 return self.json(200, {"url": f"/vorschau/{kennung}/"})
             return self.json(200, app.repo.zuruecksetzen(modul, thema, daten.get("commit"), wer))
-        if pfad == "/api/rechtliches/speichern":
-            return self.json(200, app.repo.speichere_rechtliches(daten, wer))
-        if pfad == "/api/rechtliches/pruefen":
-            app.repo.rechtliches_pruefe(daten)
+        if pfad == "/api/seiten/speichern":
+            return self.json(200, app.repo.speichere_seiten(daten, wer))
+        if pfad == "/api/seiten/pruefen":
+            app.repo.seiten_pruefe(daten)
             return self.json(200, {"ok": True})
-        if pfad == "/api/rechtliches/vorschau":
-            kennung = app.vorschau.erstelle_rechtliches(daten.get("seite"), daten, claims.get("email") or claims.get("sub"))
+        if pfad == "/api/seiten/vorschau":
+            kennung = app.vorschau.erstelle_seite(daten.get("seite"), {k: v for k, v in daten.items() if k != "seite"},
+                                                  claims.get("email") or claims.get("sub"))
             return self.json(200, {"url": f"/vorschau/{kennung}/"})
+        if pfad == "/api/seiten/neu":
+            return self.json(200, app.repo.neue_freie_seite(daten, wer))
         if pfad == "/api/module":
             return self.json(200, app.repo.speichere_module({"module": daten.get("module")}, wer, daten.get("stand")))
         if pfad == "/api/modul/neu":

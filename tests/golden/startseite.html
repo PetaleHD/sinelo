@@ -1,0 +1,116 @@
+<main id="inhalt" class="hauptkarte" tabindex="-1">
+
+      <div class="titelblock">
+        <p class="pfad mono">Startseite</p>
+        <h1>Elektrotechnik verstehen, nicht auswendig lernen</h1>
+      </div>
+      <p class="lernziel">Sinelo ist eine ruhige, werbefreie Lernplattform für die Grundlagen der Elektrotechnik. Du veränderst Parameter selbst, siehst jeden Rechenschritt und prüfst dein Verständnis mit Kurzfragen.</p>
+      <p class="status-hinweis"><span class="tag">Entwurf</span> Das ist eine erste Fassung mit einem vollständigen Thema. Die Inhalte sind noch nicht durch die geplante Prüfung (Nachrechnung und Gutachter) freigegeben.</p>
+
+      <section class="abschnitt" aria-labelledby="prinzipien">
+        <h2 id="prinzipien">Wofür Sinelo steht</h2>
+        <ul class="prinzipien">
+          <li><strong>Verstehen vor Rechnen.</strong> Jede Übung erklärt das Warum, zeigt alle Zwischenschritte und lässt dich Parameter selbst verändern.</li>
+          <li><strong>Ablenkungsfrei.</strong> Keine Werbung, keine Pop-ups, keine Benachrichtigungen, kein Feed. Die Oberfläche tritt beim Lernen zurück.</li>
+          <li><strong>Eigenständig.</strong> Texte, Aufgaben, Zahlen und Skizzen sind vollständig selbst erstellt. Die Themen orientieren sich an dem, was im Grundstudium üblich ist.</li>
+          <li><strong>Geprüft veröffentlicht.</strong> Ziel ist, dass keine Aufgabe ohne nachgerechnete Lösung und unabhängige Prüfung online geht. Bis dahin ist jedes Thema als Entwurf gekennzeichnet.</li>
+        </ul>
+      </section>
+
+      <section class="abschnitt" aria-labelledby="ablauf">
+        <h2 id="ablauf">So ist ein Thema aufgebaut</h2>
+        <ol class="ablauf">
+          <li><strong>Verstehen:</strong> eine kurze Erklärung mit den wichtigsten Formeln.</li>
+          <li><strong>Ausprobieren:</strong> eine Simulation mit Reglern, die zeigt, was ein Parameter bewirkt.</li>
+          <li><strong>Üben:</strong> eine Aufgabe mit allen Zwischenschritten und einem Antwortfeld mit Toleranzprüfung.</li>
+          <li><strong>Kurzfragen:</strong> Fragen zum schnellen Wiederholen.</li>
+        </ol>
+      </section>
+
+      <section class="abschnitt" aria-labelledby="einstieg">
+        <h2 id="einstieg">Einstieg</h2>
+        <div class="einstieg-karten">
+          <a class="einstieg-karte" href="/de/module/">
+            <span class="einstieg-titel">Alle Module ansehen</span>
+            <span class="einstieg-text">Die Landkarte zeigt, welche Themen es gibt und was in Vorbereitung ist.</span>
+          </a>
+          <a class="einstieg-karte" href="/de/regelungstechnik/pt1-sprungantwort/">
+            <span class="einstieg-titel">Direkt starten: PT1-Glied</span>
+            <span class="einstieg-text">Sprungantwort einer Verzögerung erster Ordnung, etwa 25 Minuten.</span>
+          </a>
+        </div>
+      </section>
+
+      <section class="abschnitt" aria-labelledby="fuer-wen">
+        <h2 id="fuer-wen">Für wen</h2>
+        <p>Für Studierende der Elektrotechnik, Mechatronik und des Wirtschaftsingenieurwesens im Grundstudium. Die Themen sind an Hochschulen überall dieselben, deshalb ist Sinelo von Anfang an auch für andere Hochschulen und Sprachen gedacht. Eine englische Fassung folgt.</p>
+        <p>Pomodoro-Timer und Lernplan in der Seitenleiste speichern nur in deinem Browser. Es gibt keine Cookies und kein Tracking.</p>
+      </section>
+
+    </main>
+    <aside class="seitenleiste" aria-label="Lernhilfen">
+      <section class="karte pomodoro" aria-labelledby="pomo-titel" data-pomodoro>
+        <h2 id="pomo-titel" class="nur-leser">Pomodoro</h2>
+        <div class="modus-schalter" role="group" aria-label="Modus">
+          <button type="button" data-pomo-modus="fokus" aria-pressed="true">Fokus</button>
+          <button type="button" data-pomo-modus="pause" aria-pressed="false">Pause</button>
+        </div>
+        <p class="timer" data-pomo-zeit>25:00</p>
+        <p class="pomo-thema">Kein Thema geöffnet</p>
+        <div class="knopfzeile">
+          <button type="button" class="knopf primaer" data-pomo-start>Start</button>
+          <button type="button" class="knopf sekundaer" data-pomo-skip>Überspringen</button>
+          <button type="button" class="knopf sekundaer" data-pomo-reset>Zurücksetzen</button>
+        </div>
+        <p class="meta" data-pomo-runde>Runde 1</p>
+        <details class="pomo-einstellungen">
+          <summary>Einstellungen</summary>
+          <div class="einstellung"><label for="pomo-fokus">Fokus (Minuten)</label><input id="pomo-fokus" type="number" min="1" max="180" value="25" inputmode="numeric" data-pomo-fokus></div>
+          <div class="einstellung"><label for="pomo-pause">Pause (Minuten)</label><input id="pomo-pause" type="number" min="1" max="60" value="5" inputmode="numeric" data-pomo-pause></div>
+          <label class="einstellung-haken"><input type="checkbox" data-pomo-ton> Ton am Ende</label>
+        </details>
+        <p class="nur-leser" role="status" data-pomo-ansage></p>
+      </section>
+
+      <section class="karte lernplan" id="lernplan" aria-labelledby="lp-titel" data-lernplan>
+        <div class="karte-kopf">
+          <h2 id="lp-titel" class="karte-titel mono">Lernplan <span data-lp-zaehler>(0 offen)</span></h2>
+          <button type="button" class="pille" data-lp-neu aria-expanded="false">+ Aufgabe</button>
+        </div>
+        <form class="lp-form" data-lp-form hidden>
+          <label for="lp-text">Aufgabe</label>
+          <input id="lp-text" type="text" maxlength="120" data-lp-text autocomplete="off">
+          <label for="lp-datum">Fällig am (optional)</label>
+          <input id="lp-datum" type="date" data-lp-datum>
+          <button type="submit" class="knopf primaer">Hinzufügen</button>
+        </form>
+        <ul class="lp-liste" data-lp-liste></ul>
+        <p class="meta" data-lp-leer>Noch keine Aufgaben.</p>
+        <button type="button" class="knopf sekundaer" data-lp-thema hidden>Thema merken</button>
+        <div class="klausur">
+          <label for="lp-klausur">Klausurdatum</label>
+          <input id="lp-klausur" type="date" data-lp-klausur>
+          <p class="meta" data-lp-klausur-text></p>
+        </div>
+        <p class="meta">Gespeichert nur in diesem Browser. Es wird nichts übertragen.</p>
+      </section>
+
+      <section class="karte tutor" aria-labelledby="tutor-titel">
+        <div class="karte-kopf">
+          <h2 id="tutor-titel" class="karte-titel">KI-Tutor</h2>
+          <span class="tag">kommt später</span>
+        </div>
+        <p>Der Tutor kennt später das geöffnete Thema und gibt zuerst Hinweise, die volle Lösung nur auf Wunsch. Er ist noch nicht freigeschaltet, hier wird nichts abgeschickt.</p>
+        <p class="meta">Antworten kommen später von einer KI und können Fehler enthalten.</p>
+      </section>
+    </aside>
+  </div>
+</div>
+<footer class="fuss">
+  <p>Sinelo ist kein Angebot der TU Braunschweig und steht in keiner Verbindung zu ihr. Modulbezüge dienen nur der Orientierung. Alle Inhalte sind selbst erstellt.</p>
+  <nav aria-label="Rechtliches">
+    <a href="/de/impressum/">Impressum</a>
+    <a href="/de/datenschutz/">Datenschutz</a>
+    <a href="/de/lizenzen/">Lizenzen</a>
+  </nav>
+</footer>

@@ -18,6 +18,8 @@ import time
 from pathlib import Path
 
 import build
+import rechtliches
+import seiten
 from tools import tokens_css
 
 from .speicher import Eingabefehler
@@ -142,20 +144,32 @@ class Vorschau:
     def _seite(self, meta, teile):
         module = build.lade_module(self.wurzel)
         build.module_mit_aufwand(module, build.lade_artefakte(self.wurzel))
-        basis = build.basisdaten(module)
+        basis = build.basisdaten(module, wurzel=self.wurzel)
         html = build.thema_seite(self.env, basis, meta, module, teile=teile, csp=PLATZHALTER_CSP)
         if html.count(PLATZHALTER_CSP) != 1:
             raise RuntimeError("CSP-Platzhalter nicht eindeutig")
         return self.eigenstaendig(html, meta["_ordner"])
 
-    def erstelle_rechtliches(self, name, daten, wer):
-        """Rendert Impressum oder Datenschutz aus ungespeicherten Daten; gibt die Kennung zurück."""
-        if not isinstance(name, str) or name not in build.RECHTLICH_TITEL:
+    def erstelle_seite(self, name, daten, wer):
+        """Rendert eine feste oder freie Seite aus ungespeicherten Daten (Text, Angaben, Fuß); gibt die Kennung zurück."""
+        if not isinstance(name, str) or name not in self.repo._seiten_namen():
             raise Eingabefehler("Unbekannte Seite")
-        neu = self.repo.rechtliches_pruefe(daten)
+        daten = dict(daten)
+        daten["seiten"] = {name: {"kopf": daten.get("kopf", {}), "text": daten.get("text", "")}}
+        daten.pop("kopf", None)
+        daten.pop("text", None)
+        neu = self.repo.seiten_pruefe(daten)
+        try:
+            recht = neu.get("recht") or rechtliches.lade(self.wurzel)
+            allgemein = neu.get("allgemein") or seiten.lade_allgemein(self.wurzel)
+            alle = seiten.lade_alle(self.wurzel)
+        except (seiten.Datenfehler, ValueError) as e:
+            raise Eingabefehler(str(e))
+        alle.update(neu["seiten"])
         module = build.lade_module(self.wurzel)
         build.module_mit_aufwand(module, build.lade_artefakte(self.wurzel))
-        html = build.rechtliche_seite(self.env, build.basisdaten(module), name, neu, csp=PLATZHALTER_CSP)
+        basis = build.basisdaten(module, allgemein=allgemein, fuss=seiten.lade_fuss(self.wurzel, alle, allgemein))
+        html = build.seite_rendern(self.env, basis, name, neu["seiten"][name], recht, csp=PLATZHALTER_CSP)
         if html.count(PLATZHALTER_CSP) != 1:
             raise RuntimeError("CSP-Platzhalter nicht eindeutig")
         return self._ablegen(wer, *self.eigenstaendig(html, None))

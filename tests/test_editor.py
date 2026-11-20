@@ -17,6 +17,7 @@ import jwt
 import pytest
 
 import rechtliches
+import seiten
 from cryptography.hazmat.primitives.asymmetric import rsa
 
 from conftest import WURZEL
@@ -638,140 +639,223 @@ def test_repo_konflikt_bei_belegter_sperre(umgebung):
     assert isinstance(r, Repo)
 
 
-# ---------- Rechtliches: Impressum und Datenschutz ----------
+# ---------- Seiten: feste und freie Seiten, Angaben, Fuß ----------
 
-def _recht(umgebung):
-    code, _, body = umgebung.anfrage("GET", "/api/rechtliches")
+def _sx(umgebung):
+    code, _, body = umgebung.anfrage("GET", "/api/seiten")
     assert code == 200, body
     return json.loads(body)
 
 
-def _recht_senden(d, **extra):
-    return {"impressum": d["impressum"], "datenschutz": d["datenschutz"], "stand": d["stand"], **extra}
+def _seite_von(d, name):
+    return next(s for s in d["seiten"] if s["name"] == name)
 
 
-def test_rechtliches_laden(umgebung):
-    d = _recht(umgebung)
-    assert d["impressum"]["name"] == rechtliches.lade(WURZEL)["impressum"]["name"] and d["datenschutz"]["text"].startswith("## ")
-    namen = [f["name"] for f in d["felder"]["impressum"]]
-    assert namen == ["name", "anschrift", "email", "telefon", "ust_hinweis", "aufsicht_register", "verantwortlich_abweichend"]
-    assert [f["pflicht"] for f in d["felder"]["impressum"]][:3] == [True, True, True]
-    assert d["stand"] and umgebung.anfrage("GET", "/api/rechtliches", mit_token=False)[0] == 401
+def _sx_senden(d, name=None, **extra):
+    """Sendet eine Seite (Kopf und Text) mit Stand; weitere Teile über extra."""
+    aus = {"stand": d["stand"], **extra}
+    if name:
+        s = _seite_von(d, name)
+        aus["seiten"] = {name: {"kopf": s["kopf"], "text": s["text"]}}
+    return aus
 
 
-def test_rechtliches_speichern_commit_und_seite(umgebung):
-    d = _recht(umgebung)
-    d["impressum"].update(name="Erika Muster & Co", anschrift="Weg 1\n38100 Braunschweig",
-                          email="erika@example.org", telefon="0531 1")
-    d["datenschutz"]["text"] = d["datenschutz"]["text"].replace("[AUSFÜLLEN]", "erledigt")
-    code, _, body = umgebung.anfrage("POST", "/api/rechtliches/speichern", _recht_senden(d, nachricht="Impressum ausgefüllt"))
+def test_seiten_laden(umgebung):
+    d = _sx(umgebung)
+    namen = [s["name"] for s in d["seiten"]]
+    assert namen[:6] == ["startseite", "module", "impressum", "datenschutz", "lizenzen", "en-start"]
+    assert [f["name"] for f in d["felder"]["impressum"]] == [
+        "name", "anschrift", "email", "telefon", "ust_hinweis", "aufsicht_register", "verantwortlich_abweichend"]
+    assert "name" in d["variablen"] and d["text_max"] == seiten.TEXT_MAX
+    assert set(d["allgemein"]) == {"fuss_text", "fuss_links", "entwurf_hinweis"} and isinstance(d["warnungen"], list)
+    assert d["stand"] and umgebung.anfrage("GET", "/api/seiten", mit_token=False)[0] == 401
+
+
+def test_seite_speichern_commit_und_build(umgebung):
+    d = _sx(umgebung)
+    s = _seite_von(d, "impressum")
+    s["text"] = "## Anbieter\n\n{{name}}\n{{anschrift}}\n\n## Kontakt\n\nE-Mail: {{email}}\n\n## Eigener Abschnitt\n\nHallo **Welt**.\n"
+    s["kopf"]["beschreibung"] = "Impressum von Sinelo"
+    d["recht"]["impressum"].update(name="Erika Muster & Co", anschrift="Weg 1\n38100 Braunschweig", email="erika@example.org")
+    code, _, body = umgebung.anfrage("POST", "/api/seiten/speichern", _sx_senden(d, "impressum", recht=d["recht"], nachricht="Impressum neu"))
     assert code == 200, body
     r = json.loads(body)
     assert r["commit"] and r["stand"] != d["stand"]
-    assert git(umgebung.repo, "log", "-1", "--format=%an|%ae|%s").strip() == f"luis|{EMAIL}|Impressum ausgefüllt"
+    assert git(umgebung.repo, "log", "-1", "--format=%an|%ae|%s").strip() == f"luis|{EMAIL}|Impressum neu"
     geaendert = set(git(umgebung.repo, "show", "--name-only", "--format=", "HEAD").split())
-    assert geaendert == {"inhalt/rechtliches/impressum.json", "inhalt/rechtliches/datenschutz.md"}
+    assert geaendert == {"inhalt/seiten/impressum.md", "inhalt/rechtliches/impressum.json"}
     assert git(umgebung.repo, "status", "--porcelain") == ""
-    # gleiche Daten nochmals: keine Änderung, kein neuer Commit
-    d2 = _recht(umgebung)
-    code, _, body = umgebung.anfrage("POST", "/api/rechtliches/speichern", _recht_senden(d2))
+    # gleiche Daten nochmals: kein neuer Commit
+    d2 = _sx(umgebung)
+    code, _, body = umgebung.anfrage("POST", "/api/seiten/speichern", _sx_senden(d2, "impressum", recht=d2["recht"]))
     assert code == 200 and json.loads(body)["commit"] is None
-    # gebaute Seiten: Werte escaped, kein Platzhalter, kein Gerüst
     b = subprocess.run([sys.executable, "build.py"], cwd=umgebung.repo, capture_output=True, text=True)
     assert b.returncode == 0, b.stderr
     imp = (umgebung.repo / "dist/de/impressum/index.html").read_text(encoding="utf-8")
-    assert "Erika Muster &amp; Co" in imp and "Weg 1<br>38100 Braunschweig" in imp and "0531 1" in imp
-    assert "[AUSFÜLLEN]" not in imp and "Gerüst" not in imp
-    ds = (umgebung.repo / "dist/de/datenschutz/index.html").read_text(encoding="utf-8")
-    assert "[AUSFÜLLEN]" not in ds and "Erika Muster &amp; Co" in ds
-    # veralteter Stand -> Konflikt
-    assert umgebung.anfrage("POST", "/api/rechtliches/speichern", _recht_senden(d))[0] == 409
+    assert "Erika Muster &amp; Co" in imp and "Weg 1<br>38100 Braunschweig" in imp and "Hallo <strong>Welt</strong>." in imp
+    assert 'content="Impressum von Sinelo"' in imp and "[AUSFÜLLEN]" not in imp and "Gerüst" not in imp
+    assert umgebung.anfrage("POST", "/api/seiten/speichern", _sx_senden(d, "impressum"))[0] == 409   # veralteter Stand
+
+
+def test_alles_aenderbar_nichts_gesperrt(umgebung):
+    """Fuß, TU-Hinweis, Pflichtlinks, Entwurfs-Hinweis lassen sich entfernen; der Editor warnt nur."""
+    d = _sx(umgebung)
+    leer = {"fuss_text": "", "fuss_links": [], "entwurf_hinweis": ""}
+    s = _seite_von(d, "impressum")
+    s["text"] = "## Anbieter\n\nNur Text.\n"
+    code, _, body = umgebung.anfrage("POST", "/api/seiten/speichern", _sx_senden(d, "impressum", allgemein=leer))
+    assert code == 200, body
+    d2 = _sx(umgebung)
+    assert d2["allgemein"] == leer
+    w = " ".join(d2["warnungen"])
+    assert "Impressum-Link" in w and "TU Braunschweig" in w and "{{name}}" in w
+    b = subprocess.run([sys.executable, "build.py"], cwd=umgebung.repo, capture_output=True, text=True)
+    assert b.returncode == 0, b.stderr
+    assert "<footer" in (umgebung.repo / "dist/de/index.html").read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("aenderung,fehlertext", [
-    (("impressum", "name", "<b>Fett</b>"), "kein HTML"),
-    (("impressum", "anschrift", "<script>alert(1)</script>"), "kein HTML"),
-    (("impressum", "name", "x" * 201), "höchstens 200"),
-    (("impressum", "anschrift", "x" * 501), "höchstens 500"),
-    (("impressum", "email", "keine-adresse"), "E-Mail"),
-    (("impressum", "telefon", "zwei\nZeilen"), "Zeilenumbruch"),
-    (("impressum", "fremdfeld", "x"), "unbekannte Felder"),
-    (("datenschutz", "text", "Text ohne Überschrift"), "Überschrift"),
-    (("datenschutz", "text", "## A\n\n<script>alert(1)</script>"), ""),
-    (("datenschutz", "text", "## A\n\n[x](javascript:alert(1))"), ""),
-    (("datenschutz", "text", "## A\n" + "x" * 31000), "höchstens"),
-    (("datenschutz", "kontakt", "<i>"), "kein HTML"),
-    (("datenschutz", "verantwortlicher", 5), "Text erwartet"),
+    (("seite", "text", "## A\n\n<script>alert(1)</script>"), ""),
+    (("seite", "text", "## A\n\n[x](javascript:alert(1))"), ""),
+    (("seite", "text", "## A\n\n{{gibtsnicht}}"), "Variable"),
+    (("seite", "text", "## A\n" + "x" * 31000), "höchstens"),
+    (("seite", "text", ""), "leer"),
+    (("kopf", "titel", ""), "Titel"),
+    (("kopf", "titel", "<b>x</b>"), "kein HTML"),
+    (("kopf", "beschreibung", "x" * 301), "höchstens"),
+    (("kopf", "fremd", "x"), "unbekannte Felder"),
+    (("recht", "name", "<b>Fett</b>"), "kein HTML"),
+    (("recht", "name", "x" * 201), "höchstens 200"),
+    (("recht", "email", "keine-adresse"), "E-Mail"),
+    (("recht", "telefon", "zwei\nZeilen"), "Zeilenumbruch"),
+    (("recht", "fremdfeld", "x"), "unbekannte Felder"),
+    (("allgemein", "fuss_text", "<i>"), "kein HTML"),
+    (("allgemein", "fuss_links", [{"text": "x", "url": "javascript:alert(1)"}]), "nicht erlaubt"),
+    (("allgemein", "fuss_links", [{"text": "x", "url": "//evil.example"}]), "nicht erlaubt"),
+    (("allgemein", "entwurf_hinweis", "{evil}"), "{version}"),
 ])
-def test_rechtliches_lehnt_ungueltiges_ab(umgebung, aenderung, fehlertext):
-    d = _recht(umgebung)
+def test_seiten_lehnen_ungueltiges_ab(umgebung, aenderung, fehlertext):
+    d = _sx(umgebung)
     bereich, feld, wert = aenderung
-    d[bereich][feld] = wert
+    senden = _sx_senden(d, "startseite")
+    if bereich == "seite":
+        senden["seiten"]["startseite"]["text"] = wert
+    elif bereich == "kopf":
+        senden["seiten"]["startseite"]["kopf"][feld] = wert
+    elif bereich == "recht":
+        d["recht"]["impressum"][feld] = wert
+        senden["recht"] = d["recht"]
+    else:
+        d["allgemein"][feld] = wert
+        senden["allgemein"] = d["allgemein"]
     vorher = git(umgebung.repo, "rev-parse", "HEAD")
-    code, _, body = umgebung.anfrage("POST", "/api/rechtliches/speichern", _recht_senden(d))
+    code, _, body = umgebung.anfrage("POST", "/api/seiten/speichern", senden)
     assert code == 400, body
     assert fehlertext in json.loads(body)["fehler"]
     assert git(umgebung.repo, "rev-parse", "HEAD") == vorher and git(umgebung.repo, "status", "--porcelain") == ""
-    assert umgebung.anfrage("POST", "/api/rechtliches/pruefen", _recht_senden(d))[0] == 400
+    assert umgebung.anfrage("POST", "/api/seiten/pruefen", senden)[0] == 400
 
 
-def test_rechtliches_unbekannte_oberste_felder_und_nachricht(umgebung):
-    d = _recht(umgebung)
-    assert umgebung.anfrage("POST", "/api/rechtliches/speichern", _recht_senden(d, pfad="../x"))[0] == 400
-    assert umgebung.anfrage("POST", "/api/rechtliches/speichern", _recht_senden(d, nachricht="x" * 201))[0] == 400
-    assert umgebung.anfrage("POST", "/api/rechtliches/speichern", {"impressum": [], "datenschutz": {}})[0] == 400
+def test_seiten_unbekannte_felder_namen_und_nachricht(umgebung):
+    d = _sx(umgebung)
+    s = _seite_von(d, "startseite")
+    ok = {"kopf": s["kopf"], "text": s["text"]}
+    assert umgebung.anfrage("POST", "/api/seiten/speichern", {"stand": d["stand"], "seiten": {"startseite": ok}, "pfad": "../x"})[0] == 400
+    assert umgebung.anfrage("POST", "/api/seiten/speichern", {"stand": d["stand"], "nachricht": "x" * 201, "seiten": {"startseite": ok}})[0] == 400
+    for name in ("../x", "gibt-es-nicht", "impressum.md", "a/b", "", "static"):
+        assert umgebung.anfrage("POST", "/api/seiten/speichern", {"seiten": {name: ok}})[0] == 400, name
+    assert umgebung.anfrage("POST", "/api/seiten/speichern", {"seiten": []})[0] == 400
+    assert umgebung.anfrage("POST", "/api/seiten/speichern", {})[0] == 400          # nichts zu speichern
 
 
 @pytest.mark.parametrize("kopf", [
     {"Origin": None}, {"Origin": "https://boese.example"}, {"X-Sinelo-Csrf": None}, {"X-Sinelo-Csrf": "falsch"},
     {"Content-Type": "text/plain"}, {"Sec-Fetch-Site": "cross-site"},
 ])
-def test_rechtliches_schreiben_braucht_herkunft_csrf_json(umgebung, kopf):
-    d = _recht(umgebung)
-    d["impressum"]["name"] = "Eindringling"
+def test_seiten_schreiben_braucht_herkunft_csrf_json(umgebung, kopf):
+    d = _sx(umgebung)
+    d["recht"]["impressum"]["name"] = "Eindringling"
+    senden = _sx_senden(d, "startseite", recht=d["recht"])
     vorher = git(umgebung.repo, "rev-parse", "HEAD")
-    for pfad in ("/api/rechtliches/speichern", "/api/rechtliches/vorschau"):
-        assert umgebung.anfrage("POST", pfad, _recht_senden(d, seite="impressum"), kopf=kopf)[0] == 403
-    assert umgebung.anfrage("POST", "/api/rechtliches/speichern", _recht_senden(d), mit_token=False)[0] == 401
+    for pfad in ("/api/seiten/speichern", "/api/seiten/pruefen", "/api/seiten/neu"):
+        assert umgebung.anfrage("POST", pfad, senden, kopf=kopf)[0] == 403
+    assert umgebung.anfrage("POST", "/api/seiten/vorschau", {**senden, "seite": "startseite"}, kopf=kopf)[0] == 403
+    assert umgebung.anfrage("POST", "/api/seiten/speichern", senden, mit_token=False)[0] == 401
     assert git(umgebung.repo, "rev-parse", "HEAD") == vorher
 
 
-def test_rechtliches_nur_auf_eingestelltem_zweig(umgebung):
-    d = _recht(umgebung)
+def test_seiten_nur_auf_eingestelltem_zweig(umgebung):
+    d = _sx(umgebung)
     git(umgebung.repo, "switch", "-q", "-c", "claude/irgendwas")
-    code, _, body = umgebung.anfrage("POST", "/api/rechtliches/speichern", _recht_senden(d))
+    code, _, body = umgebung.anfrage("POST", "/api/seiten/speichern", _sx_senden(d, "startseite"))
     assert code == 409 and "Zweig" in json.loads(body)["fehler"]
+    assert umgebung.anfrage("POST", "/api/seiten/neu", {"name": "ueber-sinelo", "titel": "Über"})[0] == 409
 
 
-def test_rechtliches_fremde_aenderung_und_symlink(umgebung):
-    d = _recht(umgebung)
-    datei = umgebung.repo / "inhalt/rechtliches/impressum.json"
+def test_seiten_fremde_aenderung_und_symlink(umgebung):
+    d = _sx(umgebung)
+    datei = umgebung.repo / "inhalt/seiten/startseite.md"
     datei.write_text(datei.read_text() + " ")
-    d["impressum"]["name"] = "Neu"
-    assert umgebung.anfrage("POST", "/api/rechtliches/speichern", _recht_senden(d))[0] == 409
-    git(umgebung.repo, "checkout", "--", "inhalt/rechtliches/impressum.json")
-    # Ordner als Symlink: abgelehnt
-    ordner = umgebung.repo / "inhalt/rechtliches"
+    s = _seite_von(d, "startseite")
+    s["text"] += "\nNeu\n"
+    assert umgebung.anfrage("POST", "/api/seiten/speichern", _sx_senden(d, "startseite"))[0] == 409
+    git(umgebung.repo, "checkout", "--", "inhalt/seiten/startseite.md")
+    ordner = umgebung.repo / "inhalt/seiten"             # Ordner als Symlink: abgelehnt
     ziel = umgebung.repo.parent / "fremd"
     ordner.rename(ziel)
     ordner.symlink_to(ziel)
-    code, _, body = umgebung.anfrage("POST", "/api/rechtliches/speichern", _recht_senden(d))
-    assert code == 400 and not (ziel / "impressum.json").read_text().count("Neu")
+    code, _, body = umgebung.anfrage("POST", "/api/seiten/speichern", _sx_senden(d, "startseite"))
+    assert code == 400 and "Neu" not in (ziel / "startseite.md").read_text()
 
 
-def test_rechtliches_vorschau(umgebung):
-    d = _recht(umgebung)
-    d["impressum"].update(name="VORSCHAUNAME & Co", anschrift="Weg 1", email="v@example.org")
-    code, _, body = umgebung.anfrage("POST", "/api/rechtliches/vorschau", _recht_senden(d, seite="impressum"))
+def test_seiten_vorschau(umgebung):
+    d = _sx(umgebung)
+    d["recht"]["impressum"].update(name="VORSCHAUNAME & Co", anschrift="Weg 1", email="v@example.org")
+    s = _seite_von(d, "impressum")
+    code, _, body = umgebung.anfrage("POST", "/api/seiten/vorschau", {"seite": "impressum", "kopf": s["kopf"], "text": s["text"], "recht": d["recht"]})
     assert code == 200, body
     code, kopf, body = umgebung.anfrage("GET", json.loads(body)["url"])
     html = body.decode()
     assert code == 200 and "VORSCHAUNAME &amp; Co" in html and "<style>" in html
     assert "sandbox allow-scripts" in kopf["Content-Security-Policy"] and "allow-same-origin" not in kopf["Content-Security-Policy"]
     assert git(umgebung.repo, "status", "--porcelain") == ""
-    code, _, body = umgebung.anfrage("POST", "/api/rechtliches/vorschau", _recht_senden(d, seite="datenschutz"))
-    assert code == 200
-    for falsch in ("lizenzen", "../x", ["impressum"], None):
-        assert umgebung.anfrage("POST", "/api/rechtliches/vorschau", _recht_senden(d, seite=falsch))[0] == 400
-    d["impressum"]["name"] = "<b>x</b>"
-    assert umgebung.anfrage("POST", "/api/rechtliches/vorschau", _recht_senden(d, seite="impressum"))[0] == 400
+    for name in ("startseite", "module", "datenschutz", "lizenzen", "en-start"):
+        s = _seite_von(d, name)
+        assert umgebung.anfrage("POST", "/api/seiten/vorschau", {"seite": name, "kopf": s["kopf"], "text": s["text"]})[0] == 200, name
+    s = _seite_von(d, "impressum")
+    for falsch in ("../x", ["impressum"], None, "gibt-es-nicht"):
+        assert umgebung.anfrage("POST", "/api/seiten/vorschau", {"seite": falsch, "kopf": s["kopf"], "text": s["text"]})[0] == 400
+    assert umgebung.anfrage("POST", "/api/seiten/vorschau", {"seite": "impressum", "kopf": s["kopf"], "text": "<script>x</script>"})[0] == 400
+    d["recht"]["impressum"]["name"] = "<b>x</b>"
+    assert umgebung.anfrage("POST", "/api/seiten/vorschau", {"seite": "impressum", "kopf": s["kopf"], "text": s["text"], "recht": d["recht"]})[0] == 400
+
+
+def test_neue_freie_seite_anlegen_und_bauen(umgebung):
+    code, _, body = umgebung.anfrage("POST", "/api/seiten/neu", {"name": "ueber-sinelo", "titel": "Über Sinelo", "fussmenue": True})
+    assert code == 200, body
+    r = json.loads(body)
+    assert r["name"] == "ueber-sinelo" and r["commit"]
+    assert set(git(umgebung.repo, "show", "--name-only", "--format=", "HEAD").split()) == {"inhalt/seiten/ueber-sinelo.md"}
+    d = _sx(umgebung)
+    s = _seite_von(d, "ueber-sinelo")
+    assert not s["fest"] and s["url"] == "/de/ueber-sinelo/" and s["kopf"]["fussmenue"] == "ja"
+    s["text"] = "Wir sind **Sinelo**.\n"
+    assert umgebung.anfrage("POST", "/api/seiten/speichern", _sx_senden(d, "ueber-sinelo"))[0] == 200
+    b = subprocess.run([sys.executable, "build.py"], cwd=umgebung.repo, capture_output=True, text=True)
+    assert b.returncode == 0, b.stderr
+    html = (umgebung.repo / "dist/de/ueber-sinelo/index.html").read_text(encoding="utf-8")
+    assert "<h1>Über Sinelo</h1>" in html and "Wir sind <strong>Sinelo</strong>." in html
+    assert 'href="/de/ueber-sinelo/">Über Sinelo</a>' in (umgebung.repo / "dist/de/index.html").read_text(encoding="utf-8")
+    assert umgebung.anfrage("POST", "/api/seiten/neu", {"name": "ueber-sinelo", "titel": "Nochmal"})[0] == 400   # gibt es schon
+
+
+@pytest.mark.parametrize("felder", [
+    {"name": "impressum", "titel": "X"}, {"name": "static", "titel": "X"}, {"name": "regelungstechnik", "titel": "X"},
+    {"name": "../x", "titel": "X"}, {"name": "A-B", "titel": "X"}, {"name": "a", "titel": "X"}, {"name": "x" * 51, "titel": "X"},
+    {"name": "gut-so", "titel": ""}, {"name": "gut-so", "titel": "<b>"}, {"name": "gut-so", "titel": "X", "fremd": 1},
+    {"name": 5, "titel": "X"}, {"titel": "X"},
+])
+def test_neue_freie_seite_abgelehnt(umgebung, felder):
+    vorher = git(umgebung.repo, "rev-parse", "HEAD")
+    assert umgebung.anfrage("POST", "/api/seiten/neu", felder)[0] == 400
+    assert git(umgebung.repo, "rev-parse", "HEAD") == vorher and git(umgebung.repo, "status", "--porcelain") == ""
