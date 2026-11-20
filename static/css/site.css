@@ -276,6 +276,7 @@ lp-schaltbild { display: block; padding: var(--space-5); border: 1px dashed var(
 .fuss nav { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
 .fuss a { color: var(--ink-muted); display: inline-flex; align-items: center; min-height: 44px; }
 .fuss a:hover { color: var(--brand-strong); }
+.offline { flex-basis: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 
 /* Reiter nur mit JavaScript: eine Tafel sichtbar */
 .mit-reitern .tafel:focus { outline: none; }

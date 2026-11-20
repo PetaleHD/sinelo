@@ -222,11 +222,8 @@ def baue(ziel):
             kopiere(a["_ordner"] / "widget.js", ziel / f"artefakte/{a['modul']}/{a['thema']}/widget.js")
         schreibe(ziel / url, thema_seite(env, basis, a, module))
 
-    schreibe(ziel / "index.html",
-             '<!doctype html><html lang="de"><head><meta charset="utf-8">'
-             f'<meta http-equiv="Content-Security-Policy" content="{CSP}">'
-             '<meta http-equiv="refresh" content="0; url=/de/"><title>Sinelo</title></head>'
-             '<body><p><a href="/de/">Weiter zu Sinelo</a></p></body></html>')
+    schreibe(ziel / "index.html", env.get_template("weiterleitung.html").render(
+        **dict(basis, titel="Weiter zu Sinelo", seitenleiste=False)))
 
     # --- PWA: Manifest, Service Worker; Header-Vorlage für das Hosting ---
     manifest = {

@@ -87,6 +87,20 @@ def test_manifest_und_service_worker(dist):
     assert '"/static/js/lp-plot.js"' in sw
 
 
+def test_service_worker_hat_offline_auswahl(dist):
+    js = (dist / "static/js/sw-start.js").read_text(encoding="utf-8")
+    assert "'offline'" in js
+    assert "SineloSpeicher" in js
+    assert "getRegistrations" in js
+
+
+def test_jede_seite_hat_eine_offline_auswahl(dist):
+    for seite in dist.rglob("*.html"):
+        html = seite.read_text(encoding="utf-8")
+        for attribut in ("data-offline", "data-offline-knopf"):
+            assert len(re.findall(rf"\s{attribut}(?=[\s=>])", html)) == 1, (seite, attribut)
+
+
 def test_logo_svgs_gueltig_ohne_text_und_symbol_quadratisch(dist):
     import xml.etree.ElementTree as ET
     brand = json.loads((WURZEL / "tokens.json").read_text(encoding="utf-8"))["color"]["tokens"]
