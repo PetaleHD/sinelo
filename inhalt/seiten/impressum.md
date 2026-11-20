@@ -1,26 +1,19 @@
 ---
-titel: Impressum
+titel: Impressum / Legal Notice
 pfad: Rechtliches
 ---
-## Anbieter
+Sinelo ist ein privat betriebenes, nichtkommerzielles Lernprojekt für Elektrotechnik. Dieses Impressum gilt für sinelo.org und das zugehörige Instagram-Profil @sinelo_org.
 
-Name: {{name}}
-Anschrift (ladungsfähig): {{anschrift}}
+Sinelo is an independent, non-commercial educational project for electrical engineering students. This legal notice applies to sinelo.org and the associated Instagram account @sinelo_org.
 
-## Kontakt
+## Anbieter / Provider
 
-E-Mail: {{email}}
-Telefon: {{telefon}}
+Angaben gemäß § 18 Abs. 1 Medienstaatsvertrag (MStV)  
+Provider information under section 18(1) of the German Interstate Media Treaty
 
-## Gewerbliche Angaben
+{{name}}  
+{{anschrift}}
 
-Umsatzsteuer-Identifikationsnummer oder Hinweis zur Kleinunternehmerregelung: {{ust_hinweis}}
-Aufsichtsbehörde oder Registereintrag: {{aufsicht_register}}
+## Kontakt / Contact
 
-## Verantwortlich für den Inhalt
-
-{{verantwortlich_abweichend}}
-
-## Hinweis zur TU Braunschweig
-
-Sinelo ist kein Angebot der TU Braunschweig und steht in keiner Verbindung zu ihr. Nennungen von Modulen dienen nur der Orientierung.
+E-Mail / Email: {{email}}
