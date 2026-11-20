@@ -33,6 +33,8 @@ _ELEMENTE = {
     "th": {"scope", "colspan", "rowspan"}, "td": {"colspan", "rowspan"},
     "figure": set(), "figcaption": set(), "img": {"src", "alt", "width", "height"}, "a": {"href"},
     "button": {"type"},
+    "details": set(), "summary": set(),
+    "svg": {"viewbox", "role", "preserveaspectratio"},
     "lp-formel": {"anzeige"},
     "lp-regler": {"name", "min", "max", "step", "wert", "nachkomma", "einheit"},
     "lp-plot": {"x-label", "y-label", "beschriftung"},

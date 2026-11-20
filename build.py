@@ -125,7 +125,7 @@ def thema_seite(env, basis, a, module, teile=None, csp=None):
     daten.update(titel=a["titel"]["de"], mit_formeln=True,
                  thema_id=a["id"], thema_slug=a["thema"], thema_titel=a["titel"]["de"], url_de=url, nav="module",
                  pfad=a["pfad"], lernziele=a["lernziele"]["de"], modulbezug=a["modulbezug"]["de"],
-                 version=a["version"], abschnitte=abs_, widget_url=widget_url,
+                 version=a["version"], abschnitte=abs_, widget_url=widget_url, skripte=a.get("skripte", []),
                  status=a.get("council", {}).get("status", "nicht geprueft"),
                  modul=next(m for m in module if m["id"] == a["modul"]),
                  beschreibung=a["kurzbeschreibung"]["de"])

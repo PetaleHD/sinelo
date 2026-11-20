@@ -3,8 +3,9 @@
   "modul": "get",
   "thema": "spannungsteiler",
   "typ": [
-    "rechenuebung",
+    "erklaerseite",
     "simulation",
+    "rechenuebung",
     "kurzfragen"
   ],
   "titel": {
@@ -32,23 +33,27 @@
   "sprachen": [
     "de"
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "aenderungsvermerk": {
-    "0.1.0": "Erste Fassung, Fragestellung aus einer privaten Lernvorlage übernommen, Zahlen neu; eine Zählung der Zweige der Vorlage korrigiert."
+    "0.1.0": "Erste Fassung, Fragestellung aus einer privaten Lernvorlage übernommen, Zahlen neu; eine Zählung der Zweige der Vorlage korrigiert.",
+    "0.2.0": "1:1-Übernahme der Lernvorlage (Texte, Aufgaben mit Originalzahlen, Simulationen, Schaltbilder) im Sinelo-Design; vier Fachfehler der Vorlage korrigiert."
   },
   "council": {
     "status": "nicht geprueft",
     "hinweis": "Stufe 2 (pruefung.py) lokal grün; Stufe 1 (Playwright), Gutachter und Freigabe stehen aus."
   },
   "originalitaet": "ungeprüft",
-  "originalitaet_notiz": "Die Vorlage heißt „Übung 1.1“, hat feste Klemmenbezeichnungen 1, 2, 0, Widerstände R1 bis R4 mit den Werten 1/2/1/3 kΩ und die Teilaufgaben a) bis c) (U2 ideal, Voltmeter, Ri); das passt zu einer TU-Übungsaufgabe. Der Aufbau (R1 und R3 parallel zur Quelle, Abgriff an R4) und die Fragefolge sind unverändert übernommen, nur die Zahlen sind neu. Einschätzung: vermutlich nah an TU-Übung (Struktur), Risiko hoch; im Zweifel weglassen oder die Schaltung selbst neu entwerfen. Originalitäts-Gutachter steht aus.",
+  "originalitaet_notiz": "Seite ist seit 0.2.0 eine 1:1-Übernahme der privaten Lernvorlage (Aufbau, Texte, Formeln, Aufgaben mit Originalzahlen, Lösungen, Simulationen, Grafiken) im Sinelo-Design, auf Wunsch von Luis bewusst ohne Umformulierung. Die Originalität wird später gesondert geprüft; bis dahin gilt die Seite als ungeprüft und darf nicht freigegeben werden.",
   "aufgabe": {
-    "Uq": 15.0,
-    "R1": 470.0,
-    "R2": 1500.0,
-    "R3": 680.0,
-    "R4": 3300.0,
-    "RM": 100000.0,
-    "Ri": 50.0
-  }
+    "Uq": 10.0,
+    "R1": 1000.0,
+    "R2": 2000.0,
+    "R3": 1000.0,
+    "R4": 3000.0,
+    "RM": 1000000.0,
+    "Ri": 0.0
+  },
+  "skripte": [
+    "get-bausteine"
+  ]
 }

@@ -98,12 +98,20 @@ umgestellt; die Seiten sind byte-gleich bis auf das zusätzliche Skript (Test `t
 ## GET-Modul
 
 Modul „GET – Grundlagen der Elektrotechnik“ steht in der Modulübersicht vor der Regelungstechnik. Fünf Seiten unter `artefakte/get/`:
-`grundlagen`, `gleichstromnetzwerke`, `elektrostatik`, `stroemungsfeld`, `spannungsteiler`. Jede Seite zeigt unten die Landkarte des Moduls
-(`templates/thema.html`). Die Seiten sind aus privaten Lernvorlagen (`~/sinelo-quellen/get`, nur gelesen) neu geschrieben: Methoden und Fachwissen
-sind übernommen, Aufgaben, Zahlen und Texte sind neu. Alle Seiten tragen `"originalitaet": "ungeprüft"` in `artefakt.json` (mit Notiz zur eigenen
-Einschätzung) und sind als Entwurf gekennzeichnet. Ihre `pruefung.py` rechnet jede Zahl auf einem zweiten Weg nach (Knotenpotential mit
-Gauß-Verfahren, numerische Integration, Abtastung), `python3 -m pytest -q` führt sie alle aus. Schaltbilder fehlen, solange `lp-schaltbild`
-nur ein Stub ist; die Schaltungen sind im Text beschrieben.
+`grundlagen`, `gleichstromnetzwerke` (Kapitel 1), `elektrostatik` (Kapitel 2), `stroemungsfeld` (Kapitel 3), `spannungsteiler` (Übung 1.1).
+Die Seiten sind **1:1-Übernahmen** der privaten Lernvorlagen (`~/sinelo-quellen/get`, nur gelesen): Aufbau, Reihenfolge, Texte, Formeln,
+Aufgaben mit Originalzahlen, Lösungen (Rechenwege zum Aufklappen), Simulationen und Schaltbilder, nur im Sinelo-Design (Kopfleiste, Schriften,
+Tokens). Jeder Abschnitt der Vorlage ist ein Reiter. Die Formeln laufen über das lokale KaTeX (`tools/formeln_pruefen.js` prüft jede Formel
+mit `node`). Vier Fachfehler der Vorlagen sind korrigiert, dazu zwei Rundungsfehler (siehe `aenderungsvermerk`/Commit). Alle Seiten tragen
+`"originalitaet": "ungeprüft"`; die Originalität wird später gesondert geprüft.
+
+- `inhalt.de.md`: Text und Aufgaben als Markdown mit HTML-Blöcken (`<div class="lab">`, `<details class="steps">`, `<svg data-id=…>` als leere
+  Zeichenfläche); `$…$` sind KaTeX-Formeln. Im Editor bearbeitbar. Kurzfragen stehen als nummerierte Markdown-Liste plus `<ol class="ans">`.
+- `widget.js`: Simulationen und Schaltbilder (Code, nicht im Editor). Nutzt `static/js/get-bausteine.js` (Schaltzeichen `SC.*`, `controls`,
+  `tiles`, `rows`, `plot`, `stepper`, `solve`); `artefakt.json` → `"skripte": ["get-bausteine"]` bindet sie ein. Container werden über
+  `data-id` gefunden. Farben der Grafiken nur über die Tokens `illu-*` (siehe `tokens.json`).
+- `aufgaben.json`/`kurzfragen.json` sind leer, weil die Vorlagen keine Antwortfelder oder Auswahlfragen haben.
+- `pruefung.py` rechnet jede Übung mit den Originalzahlen auf einem zweiten Weg nach (Hilfen: `tools/pruefhilfe.py`).
 
 ## Editor
 
@@ -133,7 +141,7 @@ plus Jinja2 und PyJWT.
 - **Speichern** = Git-Commit nur der betroffenen Dateien, Autor = E-Mail aus dem Access-Token (sonst „Luis“). Gespeichert
   wird nur, wenn im Repo der eingestellte Zweig (`main`) ausgecheckt ist; Arbeitszweige (`claude/…`) bleiben unberührt.
   Verlauf je Seite aus `git log`, „Zurücksetzen“ legt den alten Stand als neuen Commit an.
-- **Veröffentlichen:** `build.py`, `pytest`, alle `pruefung.py`, nur bei Grün `rsync` nach `/var/www/sinelo` (wie
+- **Veröffentlichen:** `build.py`, `pytest` nur für Seiten und Inhalte (Konfig `pytest_dateien`, ohne `tests/test_editor.py`), alle `pruefung.py`, nur bei Grün `rsync` nach `/var/www/sinelo` (wie
   `deploy/veroeffentlichen.sh`). Nie parallel, Zeitlimit je Schritt, Protokoll in der Oberfläche. Vorher geprüft: richtiger
   Zweig, keine fremden Änderungen in der Arbeitskopie, Freigaberegel.
 - **Council-Platzhalter:** Status je Seite in `artefakt.json` → `council.status`: `nicht geprueft` (Entwurf), `im council`,

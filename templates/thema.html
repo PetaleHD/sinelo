@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% block skripte %}<script defer src="/static/vendor/katex/katex.min.js"></script>
 {% for s in ['lp-formel', 'lp-plot', 'lp-schritt', 'lp-regler', 'lp-eingabe', 'lp-kurzfrage', 'lp-schaltbild', 'kurzfragen'] %}<script defer src="/static/js/{{ s }}.js"></script>
+{% endfor %}{% for s in skripte %}<script defer src="/static/js/{{ s }}.js"></script>
 {% endfor %}{% if widget_url %}<script defer src="{{ widget_url }}"></script>
 {% endif %}<script defer src="/static/js/tabs.js"></script>
 {% endblock %}

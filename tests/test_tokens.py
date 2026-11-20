@@ -47,6 +47,21 @@ def test_kontrast_mindestens_4_5():
         assert kontrast(text, grund) >= 4.5, (text, grund, kontrast(text, grund))
 
 
+def test_illustrationsfarben_kontrast_und_helligkeit():
+    """Neue Tokens für Schaltbilder: Linien mindestens 3:1 auf surface, Text 4,5:1, Helligkeit unterscheidbar."""
+    for n in ("illu-spannung", "illu-strom", "illu-aktiv", "illu-inaktiv", "illu-kupfer", "illu-silber"):
+        assert kontrast(n, "surface") >= 3.0, (n, kontrast(n, "surface"))
+    for n in ("illu-spannung", "illu-aktiv", "illu-inaktiv"):
+        assert kontrast(n, "surface") >= 4.5, n
+    for n in ("illu-flaeche-diel", "illu-flaeche-erde"):
+        assert kontrast("ink", n) >= 4.5, n
+    # Farbfehlsichtigkeit: die drei Hauptfarben unterscheiden sich in der Helligkeit (Verhältnis mindestens 1,3)
+    ls = sorted(luminanz(FARBEN[n]) + 0.05 for n in ("illu-spannung", "illu-aktiv", "illu-strom"))
+    assert ls[1] / ls[0] >= 1.3 and ls[2] / ls[1] >= 1.3, ls
+    css = tokens_css.erzeuge(TOKENS)
+    assert "--illu-feld-res: var(--illu-strom);" in css
+
+
 def test_keine_festen_farben_in_stil_und_skripten():
     """Artefakte und Bausteine dürfen nur Tokens nutzen."""
     dateien = [WURZEL / "static/css/site.css"]

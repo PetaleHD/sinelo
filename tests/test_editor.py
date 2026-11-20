@@ -554,15 +554,28 @@ def test_veroeffentlichen_bricht_bei_rotem_test_ab(umgebung):
 
 
 def test_veroeffentlichen_mit_roter_nachrechnung(umgebung):
-    o = umgebung.repo / "artefakte/get/spannungsteiler/aufgaben.json"
+    o = umgebung.repo / "artefakte/get/spannungsteiler/artefakt.json"
     d = json.loads(o.read_text())
-    d["aufgaben"][0]["antworten"][0]["richtig"] = 11.0
+    d["aufgabe"]["R2"] = 2500.0           # Startwerte in widget.js und artefakt.json stimmen nicht mehr überein
     o.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n")
-    git(umgebung.repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "falscher Sollwert")
+    git(umgebung.repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "falscher Startwert")
     z = _veroeffentlicher(umgebung, _echte_schritte(umgebung)).lauf_sofort()
     assert z["ok"] is False
     assert z["schritte"][-1]["name"] == "Nachrechnung spannungsteiler" and "FEHLER" in z["schritte"][-1]["ausgabe"]
     assert list(umgebung.ziel.iterdir()) == []
+
+
+def test_veroeffentlichen_schlanke_pruefung(umgebung):
+    """Standard-Schritte: build.py, nur Seiten-/Inhalts-Tests (nicht test_editor.py), alle pruefung.py, rsync."""
+    v = Veroeffentlicher(umgebung.app.konfig, umgebung.app.repo)
+    namen = [s[0] for s in v.schritte()]
+    assert namen[0].startswith("Bauen") and namen[-1].startswith("Übertragen")
+    tests = [s for s in v.schritte() if s[0].startswith("Tests")]
+    assert len(tests) == 1
+    dateien = [a for a in tests[0][1] if a.startswith("tests/")]
+    assert dateien and "tests/test_editor.py" not in dateien and "tests/test_build.py" in dateien
+    assert all((umgebung.repo / d).is_file() for d in dateien)
+    assert sum(n.startswith("Nachrechnung") for n in namen) == len(list((umgebung.repo / "artefakte").glob("*/*/pruefung.py")))
 
 
 def test_veroeffentlichen_gruen_ueberträgt(umgebung):
