@@ -32,22 +32,18 @@
   "sprachen": [
     "de"
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "aenderungsvermerk": {
-    "0.1.0": "Erste Fassung, Methoden aus einer privaten Lernvorlage übernommen, Aufgaben und Zahlen neu."
+    "0.1.0": "Erste Fassung, Methoden aus einer privaten Lernvorlage übernommen, Aufgaben und Zahlen neu.",
+    "0.2.0": "1:1-Übernahme der Lernvorlage (Texte, Aufgaben mit Originalzahlen, Simulationen, Schaltbilder) im Sinelo-Design; vier Fachfehler der Vorlage korrigiert."
   },
   "council": {
     "status": "nicht geprueft",
     "hinweis": "Stufe 2 (pruefung.py) lokal grün; Stufe 1 (Playwright), Gutachter und Freigabe stehen aus."
   },
   "originalitaet": "ungeprüft",
-  "originalitaet_notiz": "Die Vorlage („Kapitel 3“) hat vier nummerierte Übungen 3.1 bis 3.4 (versilberter Kupferdraht, Quaderleiter, Schrittspannung am Halbkugelerder, Zylinder mit ortsabhängigem Widerstand) mit Teilaufgaben a) bis e); die Aufgabenfolge samt Einzelwerten (z. B. Radius 0,6 mm, Schritt 0,75 m) wirkt wie ein TU-Übungsblatt. Übernommen sind nur Methoden (Fachwissen). Die Beispielaufgabe (Motorwicklung) und das Erder-Beispiel sind neu mit anderen Zahlen. Einschätzung der Vorlage: vermutlich nah an TU-Übung; dieser Seite: eigen, Originalitäts-Gutachter steht aus.",
-  "aufgabe": {
-    "R20": 2.4,
-    "R_heiss": 2.88,
-    "A_mm2": 0.5,
-    "kappa": 56.0,
-    "alpha": 0.0039,
-    "U": 12.0
-  }
+  "originalitaet_notiz": "Seite ist seit 0.2.0 eine 1:1-Übernahme der privaten Lernvorlage (Aufbau, Texte, Formeln, Aufgaben mit Originalzahlen, Lösungen, Simulationen, Grafiken) im Sinelo-Design, auf Wunsch von Luis bewusst ohne Umformulierung. Die Originalität wird später gesondert geprüft; bis dahin gilt die Seite als ungeprüft und darf nicht freigegeben werden.",
+  "skripte": [
+    "get-bausteine"
+  ]
 }

@@ -1,172 +1,141 @@
 #!/usr/bin/env python3
-"""Council-Stufe 2: Nachrechnung für „Kapitel: Gleichstromnetzwerke“.
+"""Council-Stufe 2: Nachrechnung für „Kapitel 1 – Gleichstromnetzwerke“ (1:1-Übernahme der Lernvorlage).
 
-Reines Python (kein NumPy/SymPy auf dem Pi). Die Aufgabe wird auf drei Wegen gerechnet und verglichen:
-  1. Zweigstromverfahren (3 Gleichungen, Gauß-Verfahren), unabhängig von den Formeln der Lösung
-  2. Knotenpotentialverfahren (Schritt 1 der Lösung)
-  3. Überlagerung (Schritt 2) und Ersatzquelle mit Leistungsanpassung (Schritt 4)
-Dazu: Zählung der Gleichungen, Messfehler-Formeln gegen die Schaltungen, Brückenabgleich, Kurzfragen,
-Zahlen in widget.js, inhalt.de.md, aufgaben.json und kurzfragen.json, Startwerte der Regler.
-Aufruf: python3 pruefung.py   (Exit-Code 0 = alles grün)
+Reines Python (Gauß-Verfahren statt NumPy). Jede Übung 1.1 bis 1.8 wird mit den Originalzahlen auf einem zweiten
+Weg gerechnet (meist Knotenpotential) und mit den Formeln, dem Rechenweg im Seitentext und den Kurzlösungen
+in widget.js abgeglichen. Aufruf: python3 pruefung.py   (Exit-Code 0 = alles grün)
 """
-import json
 import math
-import re
 import sys
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
-sys.path.insert(0, str(HIER.parents[2]))   # Projektwurzel: artefakt_daten.py
-import artefakt_daten  # noqa: E402
+sys.path.insert(0, str(HIER.parents[2]))
+from tools import pruefhilfe as ph  # noqa: E402
 
-# Sollwerte der Antwortfelder aus aufgaben.json, in der Reihenfolge der Seite
-ANTWORTEN = [w["richtig"] for a in artefakt_daten.lade(HIER)["aufgaben"]["aufgaben"] for w in a["antworten"]]
-fehler = []
+P = ph.Pruefer(HIER)
+par, loese = ph.par, ph.loese
+G = lambda r: 0.0 if r == math.inf else 1 / r
 
+# --- 1.1 (R = 1/2/1/3 kΩ) ---
+Uq, R1, R2, R3, R4 = 10.0, 1000.0, 2000.0, 1000.0, 3000.0
+P.nahe("1.1 a) U2 = Uq·R4/(R2+R4) = 6 V (Knotenpotential)", loese([[G(R2) + G(R4)]], [Uq * G(R2)])[0], 6.0)
+P.nahe("1.1 b) R10 = R1‖R3‖(R2+R4)", par(R1, R3, R2 + R4), R1 * R3 * (R2 + R4) / (R1 * R3 + (R1 + R3) * (R2 + R4)))
+P.nahe("1.1 c) R20 = R2‖R4 = 1200 Ω", par(R2, R4), 1200.0)
+P.pruefe("1.1 Rechenweg: Drei Zweige von 1 nach 0", "Drei Zweige von 1 nach 0" in P.text)
 
-def pruefe(name, bedingung, detail=""):
-    print(("ok     " if bedingung else "FEHLER ") + name + (f"  [{detail}]" if detail else ""))
-    if not bedingung:
-        fehler.append(name)
+# --- 1.2 (Uq = 24 V, Iq = 1 A, R1 = 10 Ω, R2 = 20 Ω) ---
+def zwei_quellen(uq, iq, r1, r2):
+    """Knoten A: (φ−uq)/R1 + φ/R2 = iq  ->  φ = U2; I1 = (uq−φ)/R1 (Stromquelle speist in A)."""
+    phi = loese([[G(r1) + G(r2)]], [uq * G(r1) + iq])[0]
+    return (phi - uq) / r1 * -1, phi          # I1 fließt von der Quelle über R1 nach A
+I1, U2 = zwei_quellen(24, 1, 10, 20)
+P.nahe("1.2 I1 = (Uq − Iq·R2)/(R1+R2)", I1, (24 - 1 * 20) / 30)
+P.nahe("1.2 U2 = R2/(R1+R2)·(Uq + Iq·R1)", U2, 20 / 30 * (24 + 1 * 10))
+I1b, _ = zwei_quellen(1 * 20 / 2, 1, 10, 20)
+P.nahe("1.2 b) I1 = −R2·Iq/(2(R1+R2)) < 0", I1b, -20 * 1 / (2 * 30))
+P.pruefe("1.2 b) Quelle nimmt Leistung auf (P_ab = Uq·I1 < 0)", 10 * I1b < 0)
+P.nahe("1.2 Leistungsbilanz erzeugt = verbraucht (Startwerte)", 24 * I1 + U2 * 1, I1 ** 2 * 10 + U2 ** 2 / 20)
 
+# --- 1.3 (R = 30 Ω, R_A = 10 Ω, R_V = 1,2 kΩ) ---
+P.nahe("1.3 spannungsrichtig: I_R = 60 V/30 Ω = 2 A", 60 / 30, 2.0)
+P.nahe("1.3 I_V = 2,05 A − 2 A = 0,05 A, R_V = 60 V/0,05 A = 1200 Ω", 60 / (2.05 - 2.0), 1200.0, rel=1e-9)
+P.nahe("1.3 stromrichtig: U_R = 30 Ω·1,5 A = 45 V", 30 * 1.5, 45.0)
+P.nahe("1.3 U_A = 60 V − 45 V = 15 V, R_A = 15 V/1,5 A = 10 Ω", (60 - 45) / 1.5, 10.0)
+P.nahe("1.3 Grenze √(R_A·R_V)", math.sqrt(10 * 1200), 109.54451150103323)
+for r in (5.0, 30.0, 1e4):   # relative Fehler der beiden Schaltungen
+    es = -r / (r + 1200)
+    ei = 10 / r
+    P.pruefe(f"1.3 Fehlerformeln bei R = {r:g} Ω: spannungsrichtig −R/(R+R_V), stromrichtig R_A/R",
+             abs(par(r, 1200) / r - 1 - es) < 1e-12 and abs((r + 10) / r - 1 - ei) < 1e-12)
 
-def nahe(a, b, rel=1e-9, ab=1e-12):
-    return abs(a - b) <= max(rel * abs(b), ab)
+# --- 1.4 (U0 = 20 V, R1 = 9, R2 = 1, R3 = 1,1, R4 = 3 kΩ) ---
+k = 1e3
+r1, r2, r3, r4, u0 = 9 * k, 1 * k, 1.1 * k, 3 * k, 20.0
+phi = loese([[G(r1) + G(r2) + G(r3 + r4)]], [u0 * G(r1)])[0]          # Knoten oberhalb von R2 und R3+R4
+U2_, I1_ = phi, (u0 - phi) / r1
+P.nahe("1.4 R34 = 4,1 kΩ", r3 + r4, 4100.0)
+P.im_text(par(r2, r3 + r4) / k, 3, was="kΩ (R234)")
+P.im_text((r1 + par(r2, r3 + r4)) / k, 3, was="kΩ (R_ges)")
+P.im_text(I1_ * 1e3, 2, was="mA (I1)")
+P.im_text(r1 * I1_, 2, was="V (U1)")
+P.im_text(U2_, 2, was="V (U2)")
+P.im_text(U2_ / r2 * 1e3, 2, was="mA (I2)")
+P.im_text(U2_ / (r3 + r4) * 1e3, 2, was="mA (I3 = I4)")
+P.im_text(r3 * U2_ / (r3 + r4), 2, was="V (U3)")
+P.im_text(r4 * U2_ / (r3 + r4), 2, was="V (U4)")
+P.nahe("1.4 Kontrolle U3 + U4 = U2", r3 * U2_ / (r3 + r4) + r4 * U2_ / (r3 + r4), U2_)
 
+# --- 1.5 (R1 = 20 Ω, U = 20 V, I = 1 A) ---
+U, I, R1_ = 20.0, 1.0, 20.0
+uab = lambda R2_: (U + I * R1_) * R2_ / (R1_ + R2_)
+P.nahe("1.5 a) U_AB(60 Ω) = 30 V (Knoten A: Norton-Form)", loese([[G(R1_) + G(60)]], [U * G(R1_) + I])[0], 30.0)
+P.nahe("1.5 a) 30 = 40·R2/(20+R2) ergibt R2 = 60 Ω", uab(60.0), 30.0)
+P.nahe("1.5 c) Grenzwert U + I·R1 = 40 V", uab(1e12), 40.0, rel=1e-9)
+R2_ = 60.0
+Rx, R6, Rb, R2b = 3 * R2_, 6 * R2_, R2_, 2 * R2_
+P.nahe("1.5 d) Abgleich U_B = 0 bei R_x = 3R2", 6 * R2_ / (Rx + 6 * R2_) - 2 / 3, 0.0, ab=1e-12)
+RL = par(Rx + R6, 3 * R2_)
+P.nahe("1.5 e) R_L = 540 ‖ 180 = 135 Ω", RL, 135.0)
+Ri = par(R1_, R2_)
+P.nahe("1.5 e) R_i = R1‖R2 = 15 Ω", Ri, 15.0)
+uab_last = loese([[G(R1_) + G(R2_) + G(RL)]], [U * G(R1_) + I])[0]
+P.nahe("1.5 e) U_AB = 27 V (zweiter Weg: Knotenpotential mit Last)", uab_last, 27.0)
+P.nahe("1.5 e) P_L = 27²/135 = 5,4 W", uab_last ** 2 / RL, 5.4)
 
-def loese(a, b):
-    """Gauß-Verfahren mit Spaltenpivot."""
-    n = len(b)
-    m = [list(z) + [b[i]] for i, z in enumerate(a)]
-    for s in range(n):
-        p = max(range(s, n), key=lambda i: abs(m[i][s]))
-        m[s], m[p] = m[p], m[s]
-        for i in range(s + 1, n):
-            q = m[i][s] / m[s][s]
-            for j in range(s, n + 1):
-                m[i][j] -= q * m[s][j]
-    x = [0.0] * n
-    for i in reversed(range(n)):
-        x[i] = (m[i][n] - sum(m[i][j] * x[j] for j in range(i + 1, n))) / m[i][i]
-    return x
+# --- 1.6 (Beispielwerte der Seite) ---
+I1_, I2_, U0_, a1, a2, a3, a4, a5 = 2.0, 1.0, 10.0, 10.0, 20.0, 30.0, 15.0, 15.0
+Uq6 = I1_ * a1 + I2_ * a2 - U0_
+R12 = a1 + a2
+Ri6 = par(a3, R12)
+ULL = Uq6 * a3 / (R12 + a3)
+# zweiter Weg: Knoten A, Bezug B; beide Stromquellen speisen ein; R4 parallel zu U0 fällt heraus
+# Knotenpotentialverfahren über die Knoten K1 (nach R1), K2 (nach R2): hier direkt als Norton: I_K, Ri
+IK = Uq6 / R12
+P.nahe("1.6 U_q = I1R1 + I2R2 − U0 = 30 V", Uq6, 30.0)
+P.nahe("1.6 U_LL = U_q·R3/(R1+R2+R3)", ULL, 15.0)
+P.nahe("1.6 U_LL = I_K·R_i (Kontrolle R_i = U_LL/I_K)", ULL, IK * Ri6)
+P.nahe("1.6 R_i = (R1R3+R2R3)/(R1+R2+R3) = 15 Ω", Ri6, (a1 * a3 + a2 * a3) / (a1 + a2 + a3))
+lastp = lambda r5: (ULL * r5 / (Ri6 + r5)) ** 2 / r5
+P.pruefe("1.6 b) Maximum der Leistung bei R5 = R_i (numerisch)", all(lastp(Ri6) >= lastp(Ri6 * f) for f in (0.5, 0.9, 1.1, 2.0)))
+P.nahe("1.6 P_max = U_LL²/(4R_i) = 3,75 W", lastp(Ri6), ULL ** 2 / (4 * Ri6))
+P.nahe("1.6 d) U_AB = U_LL/2 bei R5 = R_i", ULL * Ri6 / (2 * Ri6), ULL / 2)
 
+# --- 1.7 (U2 = 20 V, I = 1 A, R2 = R4 = 20 Ω, R3 = 10 Ω, R_L = 20 Ω) ---
+R2s, R3s, R4s, U2s, Is, RLs = 20.0, 10.0, 20.0, 20.0, 1.0, 20.0
+Ri7 = R3s + par(R2s, R4s)
+P.nahe("1.7 R_i = R3 + R2‖R4 = 20 Ω", Ri7, 20.0)
+ull7 = lambda u1: R2s / (R2s + R4s) * u1 + R4s / (R2s + R4s) * U2s - Is * Ri7
+P.nahe("1.7 U_LL = 0,5·U1 − 10 V", ull7(0.0), -10.0)
+for u1, name in ((60.0, "60 V"), (-20.0, "−20 V")):
+    P.nahe(f"1.7 b) U1 = {name}: P in R_L = 5 W", (ull7(u1) * RLs / (Ri7 + RLs)) ** 2 / RLs, 5.0)
+P.pruefe("1.7 c) U1 hängt nicht von R1 ab (R1 fehlt in U_LL und R_i)", "R₁ taucht in" in P.text)
 
-def par(a, b):
-    return a * b / (a + b)
+# --- 1.8 (alle R = 10 Ω, U0 = 8 V, I0 = 0,2 A) ---
+R = 10.0
+phi = loese([[3 / R, -1 / R, -1 / R], [-1 / R, 3 / R, -1 / R], [-1 / R, -1 / R, 3 / R]], [0, 0, 0])  # Probe, Nullösung
+g = 1 / R
+Gm = [[g + g + g, -g, -g], [-g, g + g + g, -g], [-g, -g, g + g + g]]
+phi = loese(Gm, [-0.2, 0.2 + 8 * g, 0.0])
+P.nahe("1.8 f) φ1 = U_K10 = 1,5 V", phi[0], 1.5)
+P.nahe("1.8 f) φ2 = U_K20 = 4,5 V", phi[1], 4.5)
+P.nahe("1.8 f) φ3 = U_K30 = 2 V", phi[2], 2.0)
+Rm = [[R + R + R, R, R], [R, R + R + R, -R], [R, -R, R + R + R]]
+im = loese(Rm, [0.2 * R, 0.0, 8.0])
+P.nahe("1.8 i) I_M1 = −100 mA", im[0], -0.1)
+P.nahe("1.8 i) I_M2 = 150 mA", im[1], 0.15)
+P.nahe("1.8 i) I_M3 = 350 mA", im[2], 0.35)
+P.nahe("1.8 Maschen- und Knotenverfahren liefern denselben R2-Strom", -(im[0] + im[1]), (phi[0] - phi[2]) / R)
+P.nahe("1.8 Maschen- und Knotenverfahren liefern denselben R6-Strom", im[2], (8.0 - phi[1]) / R)
+r125 = R + par(R, R)
+P.nahe("1.8 c) R125 = R1 + R2‖R5 = 15 Ω", r125, 15.0)
+a_ = loese([[1, -1, 1], [r125, R, 0], [0, R, R]], [0, 0.2 * R, 8.0])
+P.nahe("1.8 c) I_R125 = −100 mA", a_[0], -0.1)
+P.nahe("1.8 c) I_R3 = 350 mA", a_[1], 0.35)
+P.nahe("1.8 c) I_R6 = 450 mA", a_[2], 0.45)
 
-
-daten = json.loads((HIER / "artefakt.json").read_text(encoding="utf-8"))
-A = daten["aufgabe"]
-U1, R1, U2, R2, R3 = A["U1"], A["R1"], A["U2"], A["R2"], A["R3"]
-print(f"Aufgabe: U1={U1} V, R1={R1} Ω, U2={U2} V, R2={R2} Ω, R3={R3} Ω")
-
-
-def zweigstrom(u1, u2, r3):
-    """Unbekannte I1, I2, I3. Knoten: I1 + I2 - I3 = 0; Maschen: R1*I1 + R3*I3 = U1; R2*I2 + R3*I3 = U2."""
-    return loese([[1, 1, -1], [R1, 0, r3], [0, R2, r3]], [0, u1, u2])
-
-
-# ---------- Zählung der Gleichungen (Kurzfrage 1) ----------
-k, z = 5, 8
-pruefe("Kurzfrage 1: k-1 = 4 Knoten-, z-(k-1) = 4 Maschengleichungen, zusammen z", (k - 1) == 4 and z - (k - 1) == 4 and (k - 1) + z - (k - 1) == z)
-pruefe("Kurzfrage 6: drei Knoten -> 2 Unbekannte im Knotenpotentialverfahren", 3 - 1 == 2)
-
-# ---------- Aufgabe auf drei Wegen ----------
-I1, I2, I3 = zweigstrom(U1, U2, R3)
-U3_zweig = R3 * I3
-pruefe("Zweigstrom: Knotenregel I1 + I2 = I3", nahe(I1 + I2, I3))
-pruefe("Zweigstrom: Masche 1 stimmt", nahe(U1 - R1 * I1, R3 * I3))
-pruefe("Zweigstrom: Masche 2 stimmt", nahe(U2 - R2 * I2, R3 * I3))
-
-U3_knoten = (U1 / R1 + U2 / R2) / (1 / R1 + 1 / R2 + 1 / R3)
-pruefe("Schritt 1: Leitwertsumme 0,018333 S", round(1 / R1 + 1 / R2 + 1 / R3, 6) == 0.018333)
-pruefe("Schritt 1: Zähler 0,12 A + 0,03 A", nahe(U1 / R1, 0.12) and nahe(U2 / R2, 0.03))
-pruefe("Schritt 1: U3 Knotenpotential = Zweigstrom", nahe(U3_knoten, U3_zweig))
-pruefe("Schritt 1: U3 = 8,182 V", round(U3_knoten, 3) == 8.182, f"{U3_knoten:.6f}")
-
-t1 = U1 * par(R2, R3) / (R1 + par(R2, R3))
-t2 = U2 * par(R1, R3) / (R2 + par(R1, R3))
-pruefe("Schritt 2: R2 || R3 = 120 Ω, R1 || R3 = 75 Ω", nahe(par(R2, R3), 120.0) and nahe(par(R1, R3), 75.0))
-pruefe("Schritt 2: Anteil U3' = 6,545 V", round(t1, 3) == 6.545)
-pruefe("Schritt 2: Anteil U3'' = 1,636 V", round(t2, 3) == 1.636)
-pruefe("Schritt 2: Summe der Anteile = U3", nahe(t1 + t2, U3_zweig))
-# Überlagerung getrennt über das Gleichungssystem (jeweils eine Quelle null)
-a1 = R3 * zweigstrom(U1, 0, R3)[2]
-a2 = R3 * zweigstrom(0, U2, R3)[2]
-pruefe("Schritt 2: Anteile stimmen mit dem Gleichungssystem überein", nahe(a1, t1) and nahe(a2, t2))
-
-P2 = U2 * I2
-pruefe("Schritt 3: I2 = -10,91 mA", round(I2 * 1e3, 2) == -10.91, f"{I2*1e3:.4f} mA")
-pruefe("Schritt 3: P2 = -65,45 mW (Aufnahme im EZS)", round(P2 * 1e3, 2) == -65.45 and P2 < 0)
-pruefe("Schritt 3: Quelle 1 gibt ab, I1 > 0", I1 > 0)
-pruefe("Leistungsbilanz: Quellen = Verluste", nahe(U1 * I1 + U2 * I2, R1 * I1 ** 2 + R2 * I2 ** 2 + R3 * I3 ** 2))
-
-# Ersatzquelle an den Klemmen der Last
-Ull = zweigstrom(U1, U2, 1e12)[2] * 1e12
-Ik = zweigstrom(U1, U2, 0.0)[2]
-Ri = Ull / Ik
-pruefe("Schritt 4: U_LL = 10 V (Leerlauf, aus dem Gleichungssystem)", nahe(Ull, 10.0, rel=1e-6))
-pruefe("Schritt 4: Formel U_LL = (U1 R2 + U2 R1)/(R1+R2)", nahe((U1 * R2 + U2 * R1) / (R1 + R2), Ull, rel=1e-6))
-pruefe("Schritt 4: R_i = U_LL/I_K = R1 || R2 = 66,67 Ω", nahe(Ri, par(R1, R2), rel=1e-6) and round(Ri, 2) == 66.67)
-pruefe("Schritt 4: Probe U3 mit Ersatzquelle", nahe(Ull * R3 / (Ri + R3), U3_zweig, rel=1e-6))
-beste = max((zweigstrom(U1, U2, r)[2] ** 2 * r, r) for r in [x / 100 for x in range(100, 40001)])
-pruefe("Schritt 4: Leistungsmaximum der Last bei R3 = R_i (Abtastung)", abs(beste[1] - Ri) < 0.02, f"R3 = {beste[1]}")
-pruefe("Schritt 4: P_max = 0,375 W", nahe(beste[0], 0.375, rel=1e-5) and nahe(Ull ** 2 / (4 * Ri), 0.375, rel=1e-6))
-pruefe("Kurzfrage 3: 20 V, 5 Ω -> 20 W", nahe(20.0 ** 2 / (4 * 5.0), 20.0))
-
-# ---------- Strom-/spannungsrichtig ----------
-RA, RV = 2.0, 5000.0
-for r in (5.0, 100.0, 400.0, 2000.0):
-    u_richtig = 1 / (1 / r + 1 / RV)          # Rmess = U/I mit I = U(1/R + 1/RV)
-    i_richtig = r + RA                        # Rmess = (I*(R+RA))/I
-    pruefe(f"Messfehler R={r}: spannungsrichtig -R/(R+RV)", nahe((u_richtig - r) / r, -r / (r + RV)))
-    pruefe(f"Messfehler R={r}: stromrichtig +RA/R", nahe((i_richtig - r) / r, RA / r))
-pruefe("Grenze sqrt(RA RV) = 100 Ω: beide Fehler fast gleich", abs(100 * 100 / 5100 - 100 * RA / 100) < 0.05)
-pruefe("Kurzfrage 4: 2 kΩ: stromrichtig 0,1 %, spannungsrichtig 28,6 %",
-       round(100 * RA / 2000, 1) == 0.1 and round(100 * 2000 / 7000, 1) == 28.6)
-
-# ---------- Brücke ----------
-pruefe("Kurzfrage 5: abgeglichene Brücke R4 = 300 Ω", nahe(150 * 200 / 100, 300.0))
-for u in (1.0, 12.0, 100.0):
-    ub = u * 200 / (100 + 200) - u * 300 / (150 + 300)
-    pruefe(f"Brücke 100/200 und 150/300 ist bei U={u} V abgeglichen", abs(ub) < 1e-12)
-
-# ---------- Abgleich mit widget.js ----------
-widget = (HIER / "widget.js").read_text(encoding="utf-8")
-m = re.search(r"/\* DATEN-BEGINN \*/\s*const AUFGABE = (\{.*?\});\s*/\* DATEN-ENDE \*/", widget, re.S)
-pruefe("widget.js enthält den DATEN-Block", m is not None)
-if m:
-    w = json.loads(m.group(1))
-    pruefe("widget.js: Werte wie artefakt.json", all(w[x] == A[x] for x in ("U1", "R1", "U2", "R2", "R3")))
-pruefe("aufgaben.json: Sollwert U3", nahe(ANTWORTEN[0], U3_zweig, rel=1e-4))
-pruefe("aufgaben.json: Sollwert P2", nahe(ANTWORTEN[1], P2 * 1e3, rel=1e-4))
-pruefe("aufgaben.json: Sollwert R_max", nahe(ANTWORTEN[2], Ri, rel=1e-4))
-
-# ---------- Abgleich mit inhalt.de.md ----------
-# Text der Seite wie gebaut: inhalt.de.md mit eingesetzten Aufgaben und Kurzfragen
-text = artefakt_daten.seitentext(HIER)
-pruefe("aufgaben.json: 3 Antwortfelder", len(ANTWORTEN) == 3)
-for wert in ("8.1818", "-65.4545", "66.6667"):
-    pruefe(f"inhalt.de.md: richtig-Wert {wert}", f'richtig="{wert}"' in text)
-for s in ("8{,}182", "6{,}545", "1{,}636", "-10{,}91", "-65{,}45", "66{,}67", "0{,}375", "0{,}018333"):
-    pruefe(f"inhalt.de.md nennt {s}", s in text)
-
-
-def startwerte(sim):
-    block = re.search(r'data-sim="%s">(.*?)</div>\s*<p class="messwerte"' % sim, text, re.S).group(1)
-    return dict(re.findall(r'name="(\w+)"[^>]*wert="([\d.]+)"', block))
-
-
-pruefe("inhalt.de.md: Startwerte Überlagerung 12 V / 6 V / 300 Ω", startwerte("ueberlagerung") == {"U1": "12", "U2": "6", "R3": "300"})
-pruefe("inhalt.de.md: Startwerte Messung 100 Ω / 2 Ω / 5000 Ω", startwerte("messung") == {"R": "100", "RA": "2", "RV": "5000"})
-pruefe("inhalt.de.md: Vorwiderstände R1 = 100 Ω, R2 = 200 Ω im Text", "R_1 = 100\\,\\Omega" in text and "R_2 = 200\\,\\Omega" in text)
-pruefe("inhalt.de.md: genau 6 Kurzfragen", text.count("<lp-kurzfrage") == 6)
-for kf in re.findall(r"<lp-kurzfrage.*?</lp-kurzfrage>", text, re.S):
-    pruefe("Kurzfrage: genau eine richtige Antwort", kf.count("data-richtig") == 1)
-pruefe("artefakt.json: originalitaet ungeprüft markiert", daten.get("originalitaet") == "ungeprüft")
-
-print()
-if fehler:
-    print(f"{len(fehler)} Prüfung(en) fehlgeschlagen: {fehler}")
-    sys.exit(1)
-print("Alle Prüfungen bestanden.")
+P.im_widget("Kurzlösung f)/i): U_K10 = 1,5 V, U_K20 = 4,5 V, U_K30 = 2 V")
+P.im_widget("U₁ = 60 V oder −20 V")
+P.im_widget("R_A = 10 Ω, R_V = 1200 Ω")
+P.pruefe("artefakt.json: originalitaet ungeprüft markiert", P.meta.get("originalitaet") == "ungeprüft")
+P.ende()

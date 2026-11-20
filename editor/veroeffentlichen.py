@@ -1,4 +1,4 @@
-"""Veröffentlichen: bauen, alle Tests und alle pruefung.py, nur wenn alles grün: rsync nach /var/www/sinelo.
+"""Veröffentlichen: bauen, die Seiten- und Inhalts-Tests (nicht tests/test_editor.py) und alle pruefung.py, nur wenn alles grün: rsync nach /var/www/sinelo.
 
 Entspricht deploy/veroeffentlichen.sh, zusätzlich mit allen pruefung.py, Prüfung von Zweig und Arbeitskopie
 und der Freigaberegel (Schalter entwuerfe_veroeffentlichen). Läuft im Hintergrund, nie parallel (Sperre),
@@ -44,7 +44,8 @@ class Veroeffentlicher:
         py = sys.executable
         k = self.konfig
         liste = [("Bauen (build.py)", [py, "build.py"], k["zeit_build"]),
-                 ("Tests (pytest)", [py, "-m", "pytest", "-q", "-p", "no:cacheprovider"], k["zeit_pytest"])]
+                 ("Tests (Seiten und Inhalte, pytest)", [py, "-m", "pytest", "-q", "-p", "no:cacheprovider", *k["pytest_dateien"]],
+                  k["zeit_pytest"])]
         for p in sorted((self.wurzel / "artefakte").glob("*/*/pruefung.py")):
             liste.append((f"Nachrechnung {p.parent.parent.name}/{p.parent.name}", [py, "-I", str(p)], k["zeit_pruefung"]))
         ziel = str(Path(k["ziel"])) + "/"

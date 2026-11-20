@@ -30,6 +30,10 @@ STANDARD = {
     "autor_name": "Luis",
     "autor_email": "luis@sinelo.invalid",
     "max_bild_bytes": 5 * 1024 * 1024,
+    # Tests beim Veröffentlichen: nur die Seiten- und Inhalts-Tests, nicht tests/test_editor.py
+    # (schlanke Prüfung, spart Arbeitsspeicher auf dem Pi; der Editor wird beim Entwickeln getestet)
+    "pytest_dateien": ["tests/test_build.py", "tests/test_inhalte.py", "tests/test_seiten.py",
+                       "tests/test_tokens.py", "tests/test_rechtliches.py"],
     # Zeitlimits (Sekunden) der Schritte beim Veröffentlichen
     "zeit_build": 300, "zeit_pytest": 900, "zeit_pruefung": 300, "zeit_rsync": 300,
 }

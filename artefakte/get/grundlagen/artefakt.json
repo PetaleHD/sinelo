@@ -32,20 +32,18 @@
   "sprachen": [
     "de"
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "aenderungsvermerk": {
-    "0.1.0": "Erste Fassung, aus einer privaten Lernvorlage übernommen und neu formuliert."
+    "0.1.0": "Erste Fassung, aus einer privaten Lernvorlage übernommen und neu formuliert.",
+    "0.2.0": "1:1-Übernahme der Lernvorlage (Texte, Aufgaben mit Originalzahlen, Simulationen, Schaltbilder) im Sinelo-Design; vier Fachfehler der Vorlage korrigiert."
   },
   "council": {
     "status": "nicht geprueft",
     "hinweis": "Stufe 2 (pruefung.py) lokal grün; Stufe 1 (Playwright), Gutachter und Freigabe stehen aus."
   },
   "originalitaet": "ungeprüft",
-  "originalitaet_notiz": "Eigene Einschätzung: Fachwissen und Methoden (Zählpfeile, Quellen, Teiler, Messbereiche) sind frei; Text, Zahlenwerte und Beispiele neu. Der Aufbau der Vorlage nennt „Übungsblätter“ und „Übung 1.x“, diese Bezüge sind entfernt. Aufgabe (Messwerk 1,5 kΩ / 100 µA) ist eine übliche Lehrbuchaufgabe, kein erkennbarer Abgleich mit TU-Material. Einschätzung: eigen, Prüfung durch den Originalitäts-Gutachter steht aus.",
-  "aufgabe": {
-    "Ri_messwerk": 1500.0,
-    "IM": 0.0001,
-    "Umax": 30.0,
-    "Imax": 1.0
-  }
+  "originalitaet_notiz": "Seite ist seit 0.2.0 eine 1:1-Übernahme der privaten Lernvorlage (Aufbau, Texte, Formeln, Aufgaben mit Originalzahlen, Lösungen, Simulationen, Grafiken) im Sinelo-Design, auf Wunsch von Luis bewusst ohne Umformulierung. Die Originalität wird später gesondert geprüft; bis dahin gilt die Seite als ungeprüft und darf nicht freigegeben werden.",
+  "skripte": [
+    "get-bausteine"
+  ]
 }

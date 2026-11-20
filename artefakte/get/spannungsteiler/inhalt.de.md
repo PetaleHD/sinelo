@@ -1,72 +1,59 @@
-## Verstehen
+## Schaltung
 
-Diese Übung hängt an einer einzigen Schaltung. Sie zeigt, warum Widerstände neben einer idealen Spannungsquelle keinen Einfluss haben, und was sich ändert, sobald die Quelle einen Innenwiderstand hat oder das Voltmeter nicht ideal ist.
+<p>Warum R<sub>1</sub> und R<sub>3</sub> bei einer idealen Quelle keinen Einfluss auf U<sub>2</sub> haben und was sich mit realem Voltmeter (R<sub>M</sub>) oder realer Quelle (R<sub>i</sub>) ändert. Verändere die Werte und beobachte U<sub>2</sub>.</p>
 
-#### Die Schaltung in Worten
+### Schaltung
 
-Eine Spannungsquelle $U_q$ (zunächst ideal) liegt zwischen den Knoten 1 und 0. Vom Knoten 1 gehen drei Zweige zum Knoten 0:
+<div class="lab"><div class="fig"><svg class="sch" data-id="sv-sch" viewBox="0 0 560 400" role="img" aria-label="Schaltbild mit Quelle, Innenwiderstand, R1 bis R4 und Voltmeter"></svg><div data-id="sv-c"></div></div><div class="out"><h3>Messwerte</h3><div data-id="sv-t"></div><div data-id="sv-pill"></div><div data-id="sv-r"></div><div><h3>U<sub>2</sub> über R<sub>3</sub> (10 Ω … 100 kΩ, logarithmisch)</h3><svg class="spark" data-id="sv-spark" viewBox="0 0 320 130" preserveAspectRatio="none" role="img" aria-label="U2 in Abhängigkeit von R3"></svg><p class="note" data-id="sv-note"></p></div></div></div>
 
-- der Widerstand $R_1$,
-- der Widerstand $R_3$,
-- die Reihenschaltung aus $R_2$ und $R_4$. Der Knoten zwischen $R_2$ und $R_4$ heißt Knoten 2.
+## Formeln
 
-Gemessen wird die Spannung $U_2$ zwischen den Knoten 2 und 0, also an $R_4$. Dort liegt das Voltmeter mit dem Innenwiderstand $R_M$. Die Werte sind $U_q = 15\,\mathrm{V}$, $R_1 = 470\,\Omega$, $R_2 = 1{,}5\,\mathrm{k\Omega}$, $R_3 = 680\,\Omega$ und $R_4 = 3{,}3\,\mathrm{k\Omega}$.
+### Formeln
 
-#### Ideale Quelle, ideales Voltmeter
+Ideale Quelle, ideales Voltmeter:
 
-Die ideale Quelle erzwingt $U_{10} = U_q$, unabhängig vom Strom. $R_1$ und $R_3$ liegen direkt parallel zur Quelle. Sie ziehen zwar Strom, ändern aber die Spannung am Zweig $R_2$–$R_4$ nicht. Dieser Zweig ist ein unbelasteter Spannungsteiler:
+$$U_2 = U_q \cdot \frac{R_4}{R_2 + R_4}$$
 
-$$U_2 = U_q\,\frac{R_4}{R_2 + R_4}$$
+Reales Voltmeter: $R_M$ liegt parallel zu $R_4$:
 
-#### Reales Voltmeter
+$$U_2 = U_q \cdot \frac{R_4 \parallel R_M}{R_2 + R_4 \parallel R_M}$$
 
-Das Voltmeter liegt parallel zu $R_4$. Dadurch sinkt der Widerstand zwischen 2 und 0, und der Messwert ist kleiner als der ideale:
+Reale Quelle: die Klemmenspannung hängt von der Gesamtlast ab:
 
-$$U_2 = U_q\,\frac{R_4 \parallel R_M}{R_2 + R_4 \parallel R_M}$$
+$$U_{10} = U_q - R_i I_q = U_q \cdot \frac{R_L}{R_i + R_L}$$
 
-Als Ersatzquelle an den Klemmen 2 und 0 hat das Netz die Leerlaufspannung $U_0 = U_q R_4/(R_2 + R_4)$ und den Innenwiderstand $R_{20} = R_2 \parallel R_4$ (die ideale Quelle ist ein Kurzschluss, $R_1$ und $R_3$ fallen weg). Das Voltmeter zeigt dann
-
-$$U_\text{mess} = U_0\,\frac{R_M}{R_{20} + R_M}$$
-
-Der Fehler ist klein, wenn $R_M$ groß gegen $R_{20}$ ist. Bei $R_M = 100\,R_{20}$ liegt er bei fast genau 1 %.
-
-#### Reale Quelle
-
-Hat die Quelle einen Innenwiderstand $R_i$ in Reihe, ist die Klemmenspannung $U_{10} = U_q - R_i I_q$. Der Quellenstrom $I_q$ hängt von der gesamten Last ab, also auch von $R_1 \parallel R_3$. Damit spielen $R_1$ und $R_3$ jetzt eine Rolle:
-
-$$R_L = (R_1 \parallel R_3) \parallel (R_2 + R_4), \qquad U_{10} = U_q\,\frac{R_L}{R_i + R_L}$$
-
-Annahmen der einfachen Lösung: ideale Quelle ($R_i = 0$) und ideales Voltmeter ($R_M \to \infty$). Nur dann ist $U_2 = U_q R_4/(R_2 + R_4)$ exakt.
-
-## Ausprobieren
-
-### Quelle und Voltmeter verändern
-
-Verändere den Innenwiderstand der Quelle, den des Voltmeters und $R_3$. Das Diagramm zeigt $U_2$ über $R_3$. Die gestrichelte Linie ist der ideale Wert.
-
-<div class="sim" data-sim="teiler">
-<div class="regler-zeile">
-<lp-regler name="Ri" min="0" max="200" step="5" wert="0" nachkomma="0" einheit="Ω">Quelle <i>R</i><sub>i</sub></lp-regler>
-<lp-regler name="RM" min="5" max="500" step="5" wert="100" nachkomma="0" einheit="kΩ">Voltmeter <i>R</i><sub>M</sub></lp-regler>
-<lp-regler name="R3" min="50" max="2000" step="10" wert="680" nachkomma="0" einheit="Ω">Widerstand <i>R</i><sub>3</sub></lp-regler>
-</div>
-<p class="messwerte" data-sim-werte></p>
-<lp-plot class="sim-plot" x-label="R_3 / Ω" y-label="U_2 / V" beschriftung="Spannung U2 über dem Widerstand R3"></lp-plot>
-<p class="legende" data-sim-legende></p>
-</div>
-
-#### Beobachte
-
-- Setze $R_i$ auf 0: Warum ist die Kurve eine waagerechte Linie?
-- Mit $R_i > 0$ und kleinem $R_3$: Wie ändert sich $U_2$, und was passiert mit dem Quellenstrom?
-- Wie groß muss $R_M$ sein, damit der Fehler unter 1 % bleibt?
-
-## Üben
-
-[[aufgaben]]
+$$R_L = (R_1 \parallel R_3) \parallel (R_2 + R_4)$$
 
 ## Kurzfragen
 
-Sechs Fragen zum Wiederholen. Wähle eine Antwort und prüfe sie. Die Erklärung kommt erst danach.
+### Kurzfragen
 
-[[kurzfragen]]
+<p>Ein Kästchen pro Durchgang. Erst selbst beantworten, dann unten nachschlagen.</p>
+
+1. Zwischen welchen Knoten liegen R₁, R₃ und R₄? Womit ist die rechte senkrechte Leitung identisch?
+2. Welche Zweige liegen damit parallel zur Quelle?
+3. Warum haben R₁ und R₃ bei idealer Quelle keinen Einfluss auf U₂?
+4. Wie lautet U₂ für ideale Quelle und ideales Voltmeter?
+5. Was ist der Unterschied zwischen Potential und Spannung?
+6. Wie wird ein Voltmeter geschaltet, und welchen Innenwiderstand hat es im Idealfall? Wie ist es beim Amperemeter?
+7. Was zeigt ein Voltmeter mit R_M → 0 an, das parallel zu R₄ hängt?
+8. Wie lautet U₂ mit endlichem R_M? Ist der Messwert größer oder kleiner als ideal?
+9. Wann ist der Belastungsfehler durch das Voltmeter vernachlässigbar?
+10. Warum spielen R₁ und R₃ bei einer Quelle mit Innenwiderstand R_i doch eine Rolle?
+11. Was passiert mit U₂, wenn du bei R_i > 0 den Widerstand R₃ verkleinerst?
+12. Welche Annahmen stecken also in der einfachen Musterlösung?
+
+<details class="steps"><summary>Antworten</summary><ol class="ans">
+    <li>Die rechte Leitung ist direkt mit Klemme 0 verbunden, sie ist also Knoten 0. R₁ und R₃ liegen beide zwischen Knoten 1 und 0, R₄ zwischen 2 und 0, R₂ zwischen 1 und 2.</li>
+    <li>Drei Zweige: R₁, R₃ und die Reihenschaltung R₂ + R₄. Alle drei hängen an den Klemmen 1–0.</li>
+    <li>Die ideale Spannungsquelle prägt U₁₀ = U_q ein, unabhängig vom Strom. Ein zusätzlicher Parallelzweig zieht zwar mehr Strom, ändert aber nicht die Spannung, die am Zweig R₂–R₄ anliegt.</li>
+    <li>U₂ = U_q · R₄ / (R₂ + R₄), unbelasteter Spannungsteiler. Gleiche Zählpfeilrichtung von U_q und U₂ (jeweils nach Knoten 0), also positives Vorzeichen.</li>
+    <li>Ein Potential gehört zu einem Knoten (bezogen auf einen Bezugsknoten). Eine Spannung ist die Differenz zweier Potentiale, z. B. U₁₀ = φ₁ − φ₀. Über einem Zweig fällt eine Spannung ab, kein Potential.</li>
+    <li>Voltmeter: parallel zum Messobjekt, ideal R_M → ∞, damit kein Strom abgezweigt wird. Amperemeter: in Reihe, ideal R_M → 0, damit keine Spannung abfällt.</li>
+    <li>Es schließt R₄ kurz. Knoten 2 liegt dann auf Potential 0, also U₂ = 0. Die Messung zerstört genau die Größe, die gemessen werden soll.</li>
+    <li>R_M liegt parallel zu R₄: U₂ = U_q · (R₄ ∥ R_M) / (R₂ + R₄ ∥ R_M). Da R₄ ∥ R_M &lt; R₄, ist der Messwert kleiner als ideal.</li>
+    <li>Wenn R_M groß gegen den Innenwiderstand ist, den das Voltmeter an den Klemmen 2–0 sieht. Bei idealer Quelle ist das R₂ ∥ R₄ =: R₂₀. Der Fehler ist genau −R₂₀/(R₂₀ + R_M). Faustregel: Bei R_M = 99·R₂₀ beträgt er genau 1 %, bei R_M = 100·R₂₀ liegt er knapp darunter (0,99 %).</li>
+    <li>Die Klemmenspannung ist dann U₁₀ = U_q − R_i · I_q. Der Strom I_q hängt von der Gesamtlast ab, also auch von R₁ ∥ R₃. Damit hängt U₁₀ und folglich U₂ = U₁₀ · R₄/(R₂ + R₄) von R₁ und R₃ ab.</li>
+    <li>Die Gesamtlast sinkt, I_q steigt, der Spannungsabfall an R_i wächst, U₁₀ sinkt und damit auch U₂. Bei R_i = 0 bleibt U₂ dagegen konstant (flache Kurve im Diagramm).</li>
+    <li>Ideale Spannungsquelle (R_i = 0) und ideales, rückwirkungsfreies Voltmeter (R_M → ∞). Nur unter beiden Annahmen ist U₂ = U_q · R₄/(R₂ + R₄) exakt.</li>
+  </ol></details>

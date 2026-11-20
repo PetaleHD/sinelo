@@ -81,6 +81,17 @@ def test_markdown_html_block_wird_neu_geschrieben():
     assert h == '<p title="a&quot;b">x</p>'
 
 
+def test_markdown_details_und_svg_nur_gerueste():
+    h = mini_md.render('<details class="steps"><summary>Rechenweg</summary><ol><li>a $x$</li></ol></details>')
+    assert h == '<details class="steps"><summary>Rechenweg</summary><ol><li>a <lp-formel>x</lp-formel></li></ol></details>'
+    h = mini_md.render('<svg class="sch" data-id="a-b" viewBox="0 0 10 10" role="img" aria-label="x"></svg>')
+    assert 'viewbox="0 0 10 10"' in h and "data-id=" in h
+    for roh in ('<svg><circle r="1"></circle></svg>', '<svg onload="x()"></svg>', '<svg><foreignObject></foreignObject></svg>',
+                '<details onclick="x()"></details>'):
+        with pytest.raises(mini_md.UnsicheresHTML):
+            mini_md.render(roh)
+
+
 def test_markdown_formeln_maskiert():
     h = mini_md.render("$a < b$ und $$</lp-formel><script>$$")
     assert "<script>" not in h and "&lt;/lp-formel&gt;&lt;script&gt;" in h
@@ -157,7 +168,9 @@ def test_artefakte_deklarativ():
         artefakt_daten.pruefe_kurzfragen(d["kurzfragen"])
         for alt in ("<lp-schritt", "<lp-eingabe", "<lp-kurzfrage", "<section"):
             assert alt not in d["inhalt"], (ordner.name, alt)
-        assert "[[aufgaben]]" in d["inhalt"] and "[[kurzfragen]]" in d["inhalt"], ordner.name
+        # Platzhalter nur nötig, wenn es Daten gibt (die GET-Seiten sind 1:1-Übernahmen mit Aufgaben und Kurzfragen im Text)
+        assert bool(d["aufgaben"]["aufgaben"]) == ("[[aufgaben]]" in d["inhalt"]), ordner.name
+        assert bool(d["kurzfragen"]["fragen"]) == ("[[kurzfragen]]" in d["inhalt"]), ordner.name
         if (ordner / "widget.js").is_file():
             js = (ordner / "widget.js").read_text(encoding="utf-8")
             assert "kurzfragenZaehlen" not in js and "antwort_" not in js, ordner.name

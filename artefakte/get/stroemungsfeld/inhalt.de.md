@@ -1,103 +1,109 @@
-## Verstehen
+## 3.1 Temperatur
 
-Im stationären Strömungsfeld fließt ein zeitlich konstanter Strom durch ausgedehnte Leiter. Statt eines einzelnen Stroms $I$ betrachtet man, wie sich der Strom im Material verteilt. Daraus folgt der Widerstand eines Körpers aus seiner Form und seinem Material.
+<p>Widerstand aus Geometrie und Material: J = I/A, E = J/κ, U = ∫E·ds, R = U/I. Jede Übung zeigt, wie J und E im Leiter verlaufen. Den Rechenweg kannst du jeweils aufklappen.</p>
 
-#### Stromdichte, Feldstärke, Leitfähigkeit
+### Übung 3.1 – Temperaturabhängige Widerstände (versilberter Kupferdraht)
 
-Die Stromdichte $\vec J$ gibt an, wie viel Strom pro Fläche fließt. Durch eine Fläche $A$ geht der Strom $I = \int \vec J \cdot d\vec A$. Im Material hängt sie mit der Feldstärke über die Leitfähigkeit $\kappa$ zusammen:
+<p>a) R_Cu und R_Ag bei 20 °C, b) bei 100 °C, c) Gesamtwiderstand. Kern und Mantel liegen elektrisch parallel, der Strom teilt sich nach den Leitwerten auf.</p>
 
-$$\vec J = \kappa\,\vec E, \qquad \rho = \frac{1}{\kappa}$$
+<div class="chips"><span class="chip">R = l/(κA)</span><span class="chip">R(ϑ) = R₂₀(1 + αΔϑ)</span><span class="chip">Parallelschaltung</span></div>
 
-Die Spannung zwischen zwei Punkten ist $U_{12} = \int_1^2 \vec E \cdot d\vec s$, und der Widerstand ist $R = U/I$.
+<div class="lab">
+    <div class="fig"><svg class="sch" data-id="u31-sch" viewBox="0 0 460 260" role="img" aria-label="Querschnitt des Drahts und Stromaufteilung"></svg><div data-id="u31-c"></div></div>
+    <div class="out"><div data-id="u31-t"></div><div data-id="u31-r"></div><div><p class="ptitle">Widerstand über Temperatur: <span class="leg leg-s2">Cu</span>, <span class="leg leg-s0">Ag</span>, <span class="leg leg-s1">gesamt</span></p><svg class="plot" data-id="u31-p"></svg></div></div>
+  </div>
 
-#### Widerstand eines homogenen Leiters
+<div class="when"><h3>Wann funktioniert das?</h3>
+    <ul><li>Kern und Mantel haben an beiden Enden dieselbe Spannung → <b>parallel</b>. Flächen: Kreis $\pi a^2$ und Kreisring $\pi[(a+b)^2 - a^2]$.</li>
+    <li>Lineares Temperaturmodell gilt in einem begrenzten Bereich um 20 °C. Mit α in 1/K und Δϑ in K rechnen.</li>
+    <li>Einheiten: κ in m/(Ω·mm²) zusammen mit A in mm² und l in m einsetzen, dann kommt R direkt in Ω.</li></ul></div>
 
-Bei konstantem Querschnitt $A$ und gleichmäßiger Stromdichte gilt $J = I/A$, $E = J/\kappa$ und
+<details class="steps"><summary>Rechenweg</summary><ol>
+    <li>$ A_{Cu} = \pi(0{,}6\,\text{mm})^2 = 1{,}131\,\text{mm}^2,\; A_{Ag} = \pi(0{,}8^2-0{,}6^2)\,\text{mm}^2 = 0{,}880\,\text{mm}^2 $</li>
+    <li>a) $ R_{Cu} = \dfrac{1\,\text{m}}{56\,\tfrac{\text{m}}{\Omega\text{mm}^2}\cdot1{,}131\,\text{mm}^2} = 15{,}79\,\text{m}\Omega,\; R_{Ag} = \dfrac{1}{62{,}5\cdot0{,}880}\,\Omega = 18{,}19\,\text{m}\Omega $</li>
+    <li>b) $ \Delta\vartheta = 80\,\text{K}: R_{Cu} = 15{,}79\,\text{m}\Omega\,(1+3{,}9\cdot10^{-3}\cdot80) = 20{,}72\,\text{m}\Omega,\; R_{Ag} = 23{,}72\,\text{m}\Omega $</li>
+    <li>c) $ R_\text{ges} = R_{Cu}\parallel R_{Ag} = 8{,}45\,\text{m}\Omega\;(20\,°\text{C}),\; 11{,}06\,\text{m}\Omega\;(100\,°\text{C}) $</li></ol></details>
 
-$$R = \frac{l}{\kappa A} = \frac{\rho\,l}{A}$$
+<p class="check" data-id="u31-k"></p>
 
-Praktisch rechnet man oft mit $\kappa$ in $\mathrm{m/(\Omega\,mm^2)}$, $A$ in $\mathrm{mm^2}$ und $l$ in m. Dann kommt $R$ direkt in $\Omega$ heraus. Kupfer hat etwa $56\,\mathrm{m/(\Omega\,mm^2)}$, Aluminium etwa $36$.
+## 3.2 Quaderleiter
 
-#### Schichten: Reihe und parallel
+### Übung 3.2 – Strömungsfeld im quaderförmigen Leiter
 
-- **Strom senkrecht durch eine Grenzfläche** (Schichten hintereinander): Die Normalkomponente von $\vec J$ ist stetig, also $J_1 = J_2$. $\vec E$ springt im Verhältnis $E_2 / E_1 = \kappa_1 / \kappa_2$. Die Widerstände liegen in **Reihe**, $R = R_1 + R_2$.
-- **Strom entlang der Grenzfläche** (Schichten nebeneinander, etwa Kern und Mantel eines Drahts): Beide haben dieselbe Spannung. Die Widerstände liegen **parallel**, die Leitwerte addieren sich.
+<p>a) J, b) E in beiden Bereichen, c) U₁₂, d) R₁₂, e) Leistungen. Der Strom ist in beiden Bereichen gleich, E springt an der Grenzfläche.</p>
 
-Die Leistungsdichte ist $p = \vec J \cdot \vec E = J^2/\kappa$. Bei gleicher Stromdichte wird der schlechter leitende Bereich wärmer.
+<div class="chips"><span class="chip">J = I/A</span><span class="chip">E = J/κ</span><span class="chip">Reihenschaltung</span></div>
 
-#### Temperaturabhängigkeit
+<div class="lab">
+    <div class="fig"><svg class="sch" data-id="u32-sch" viewBox="0 0 460 200" role="img" aria-label="Quaderleiter mit zwei Bereichen"></svg><div data-id="u32-c"></div></div>
+    <div class="out"><div data-id="u32-t"></div><div><p class="ptitle">Potential φ(x), Bezug: rechte Elektrode</p><svg class="plot" data-id="u32-p"></svg></div><div><p class="ptitle">Feldstärke E(x)</p><svg class="plot" data-id="u32-q"></svg></div></div>
+  </div>
 
-In einem begrenzten Bereich um 20 °C gilt die lineare Näherung
+<div data-id="u32-r"></div>
 
-$$R(\vartheta) = R_{20}\,\bigl[1 + \alpha\,(\vartheta - 20\,^\circ\mathrm{C})\bigr]$$
+<div class="when"><h3>Wann funktioniert das?</h3>
+    <ul><li>Der Strom fließt senkrecht durch die Grenzfläche (n = e_x). Dann ist die <b>Normalkomponente von J stetig</b>: J₁ = J₂. E springt im Verhältnis κ₂/κ₁.</li>
+    <li>Gleicher Querschnitt und homogenes Feld in jedem Bereich → zwei Widerstände <b>in Reihe</b>.</li>
+    <li>Leistungsdichte p = J·E = J²/κ: Der schlechter leitende Bereich wird heißer.</li></ul></div>
 
-mit dem Temperaturkoeffizienten $\alpha$ (Kupfer etwa $3{,}9 \cdot 10^{-3}\,\mathrm{K^{-1}}$). Ein Wicklungswiderstand verrät so die Temperatur der Wicklung, ohne dass man sie berühren muss.
+<details class="steps"><summary>Rechenweg</summary><ol>
+    <li>a) $ \vec J = \dfrac{I}{bh}\,\vec e_x $ in beiden Bereichen.</li>
+    <li>b) $ \vec E_1 = \dfrac{I}{\kappa_1bh}\vec e_x,\; \vec E_2 = \dfrac{I}{\kappa_2bh}\vec e_x $</li>
+    <li>c) $ U_{12} = E_1l_1 + E_2l_2 = \dfrac{I}{bh}\left(\dfrac{l_1}{\kappa_1}+\dfrac{l_2}{\kappa_2}\right) $</li>
+    <li>d) $ R_{12} = \dfrac{U_{12}}{I} = \dfrac{l_1}{\kappa_1bh} + \dfrac{l_2}{\kappa_2bh} $</li>
+    <li>e) $ P_1 = \dfrac{l_1}{\kappa_1bh}I^2,\; P_2 = \dfrac{l_2}{\kappa_2bh}I^2 $</li></ol></details>
 
-#### Inhomogener Leiter
+<p class="check" data-id="u32-k"></p>
 
-Ändert sich das Material entlang des Stroms, zerlegt man den Leiter in dünne Scheiben der Dicke $dx$, die in Reihe liegen:
+## 3.3 Schrittspannung
 
-$$R = \int_0^l \frac{\rho(x)}{A}\,dx$$
+### Übung 3.3 – Schrittspannung am Halbkugelerder
 
-Bei konstantem Querschnitt ist $J$ überall gleich, nur $E(x) = \rho(x)\,J$ ändert sich.
+<p>a)/b) J und E im Erdreich, c) Schrittspannung abhängig vom Abstand, d) Zahlenwert für trockene Erde. Verändere den Abstand c und die Schrittweite s.</p>
 
-#### Halbkugelerder
+<div class="chips"><span class="chip">Kugelsymmetrie</span><span class="chip">J = I/(2πr²)</span><span class="chip">Potentialtrichter</span></div>
 
-Ein Halbkugelerder im homogenen Boden gibt den Strom $I$ radial ab. Die Stromdichte verteilt sich auf Halbkugelschalen der Fläche $2\pi r^2$ (nach oben ist Luft ohne Leitfähigkeit, deshalb nicht $4\pi r^2$):
+<div class="lab">
+    <div class="fig"><svg class="sch" data-id="u33-sch" viewBox="0 0 460 250" role="img" aria-label="Erder im Erdreich mit Person"></svg><div data-id="u33-c"></div></div>
+    <div class="out"><div data-id="u33-t"></div><div><p class="ptitle">Potential φ(r) an der Erdoberfläche (Bezug: φ(∞) = 0)</p><svg class="plot" data-id="u33-p"></svg></div><div data-id="u33-r"></div></div>
+  </div>
 
-$$J = \frac{I}{2\pi r^2}, \qquad E = \frac{I}{2\pi\kappa r^2}, \qquad \varphi(r) = \frac{I}{2\pi\kappa r}$$
+<div class="when"><h3>Wann funktioniert das?</h3>
+    <ul><li>Halbkugelerder im homogenen Boden: Der Strom verteilt sich radial auf Halbkugelschalen mit der Fläche <b>2πr²</b> (nicht 4πr², nach oben ist Luft mit κ = 0).</li>
+    <li>φ(r) ∝ 1/r: Nah am Erder ist der Trichter steil, die Schrittspannung groß. Füße zusammen oder weiter weg → kleiner.</li>
+    <li>Näherung U ≈ E(c)·s gilt für s ≪ c.</li></ul></div>
 
-Eine Person mit den Füßen bei $c - s/2$ und $c + s/2$ vom Erder steht an der Schrittspannung
+<details class="steps"><summary>Rechenweg</summary><ol>
+    <li>a) Radial: $ \vec J = \dfrac{I}{2\pi r^2}\vec e_r $</li>
+    <li>b) $ \vec J = \kappa_E\vec E \Rightarrow E(r) = \dfrac{I}{2\pi\kappa_Er^2} $</li>
+    <li>c) Füße bei $c-\tfrac s2$ und $c+\tfrac s2$: $ U = \displaystyle\int_{c-s/2}^{c+s/2}\!E\,dr = \dfrac{I}{2\pi\kappa_E}\left(\dfrac{1}{c-s/2}-\dfrac{1}{c+s/2}\right) = \dfrac{I}{2\pi\kappa_E}\cdot\dfrac{s}{c^2-s^2/4} $</li>
+    <li>d) $ U = \dfrac{1000}{2\pi\cdot10^{-4}}\cdot\dfrac{0{,}75}{100-0{,}14}\,\text{V} \approx 1{,}59\cdot10^6\cdot7{,}51\cdot10^{-3}\,\text{V} \approx 12\,\text{kV} $</li></ol></details>
 
-$$U_s = \frac{I}{2\pi\kappa}\left(\frac{1}{c - s/2} - \frac{1}{c + s/2}\right)$$
+<p class="check" data-id="u33-k"></p>
 
-Beispiel: $I = 500\,\mathrm{A}$, $\kappa = 0{,}01\,\mathrm{S/m}$ (feuchter Boden), $c = 5\,\mathrm{m}$, $s = 0{,}7\,\mathrm{m}$ ergibt $U_s \approx 224\,\mathrm{V}$. Weiter weg vom Erder oder mit zusammengestellten Füßen wird sie kleiner.
+## 3.4 Zylinder mit ρ(x)
 
-## Ausprobieren
+### Übung 3.4 – Zylindrischer Leiter mit ortsabhängigem ρ(x)
 
-### Zwei Schichten hintereinander
+<p>a) J, b) E(x), c) U, d) R, e) Länge a für R = 1 Ω. ρ fällt linear von ρ₀ auf ρ₀/2. J bleibt konstant, E folgt ρ.</p>
 
-Ein Quader von 10 cm Länge hat zwei Bereiche mit den Leitfähigkeiten $\kappa_1$ und $\kappa_2$. Der Strom fließt längs durch beide. Das Diagramm zeigt die Feldstärke entlang des Leiters, bezogen auf $E_1$.
+<div class="chips"><span class="chip">dR = ρ dx / A</span><span class="chip">U = ∫E dx</span><span class="chip">Inhomogenes Material</span></div>
 
-<div class="sim" data-sim="schichten">
-<div class="regler-zeile">
-<lp-regler name="q" min="0.2" max="5" step="0.1" wert="0.5" nachkomma="1">Verhältnis <i>κ</i><sub>2</sub> / <i>κ</i><sub>1</sub></lp-regler>
-<lp-regler name="l1" min="1" max="9" step="0.5" wert="5" nachkomma="1" einheit="cm">Länge Bereich 1 <i>l</i><sub>1</sub></lp-regler>
-</div>
-<p class="messwerte" data-sim-werte></p>
-<lp-plot class="sim-plot" x-label="x / cm" y-label="E / E_1" beschriftung="Feldstärke entlang des zweiteiligen Leiters"></lp-plot>
-<p class="legende" data-sim-legende></p>
-</div>
+<div class="lab">
+    <div class="fig"><svg class="sch" data-id="u34-sch" viewBox="0 0 460 150" role="img" aria-label="Zylinder mit Verlauf des spezifischen Widerstands"></svg><div data-id="u34-c"></div></div>
+    <div class="out"><div data-id="u34-t"></div><div><p class="ptitle">Normiert: <span class="leg leg-s2">E(x)/E(0)</span> und <span class="leg leg-s0">U(x)/U</span></p><svg class="plot" data-id="u34-p"></svg></div><div data-id="u34-r"></div></div>
+  </div>
 
-#### Beobachte
+<div class="when"><h3>Wann funktioniert das?</h3>
+    <ul><li>Querschnitt konstant, Strom fließt nur in x-Richtung → J = I/(πr₀²) überall gleich, unabhängig von ρ.</li>
+    <li>Ändert sich das Material entlang des Stroms, zerlegt man in dünne Scheiben dx in Reihe: $ R = \int_0^a \rho(x)\,dx/A $.</li>
+    <li>Der mittlere spezifische Widerstand ist hier 3/4·ρ₀, daher der Faktor 3/4.</li></ul></div>
 
-- Was bleibt an der Grenzfläche gleich, was springt?
-- In welchem Bereich fällt die größere Spannung ab, und wo wird mehr Leistung umgesetzt?
+<details class="steps"><summary>Rechenweg</summary><ol>
+    <li>a) $ \vec J = \dfrac{I}{\pi r_0^2}\vec e_x $</li>
+    <li>b) $ \vec E(x) = \rho(x)\vec J = \rho_0\left(1-\dfrac{x}{2a}\right)\dfrac{I}{\pi r_0^2}\vec e_x $</li>
+    <li>c) $ U = \displaystyle\int_0^a E\,dx = \dfrac{\rho_0I}{\pi r_0^2}\left[x - \dfrac{x^2}{4a}\right]_0^a = \dfrac34\,\dfrac{a\rho_0I}{\pi r_0^2} $</li>
+    <li>d) $ R = \dfrac UI = \dfrac34\,\dfrac{a\rho_0}{\pi r_0^2} $</li>
+    <li>e) $ a = \dfrac{4\pi r_0^2R}{3\rho_0} = \dfrac{4\pi\cdot9\,\text{mm}^2\cdot1\,\Omega}{3\cdot0{,}314\,\Omega\text{mm}^2/\text{m}} = 120\,\text{m} $</li></ol></details>
 
-### Widerstand und Temperatur
-
-Zwei Leitungen aus Kupfer und aus Aluminium, jeweils 100 m lang mit 1 mm² Querschnitt, werden erwärmt. Beide haben bei 20 °C einen anderen Widerstand und ändern ihn unterschiedlich stark.
-
-<div class="sim" data-sim="temperatur">
-<div class="regler-zeile">
-<lp-regler name="theta" min="0" max="150" step="5" wert="60" nachkomma="0" einheit="°C">Temperatur <i>ϑ</i></lp-regler>
-</div>
-<p class="messwerte" data-sim-werte></p>
-<lp-plot class="sim-plot" x-label="ϑ / °C" y-label="R / Ω" beschriftung="Widerstand von Kupfer und Aluminium über der Temperatur"></lp-plot>
-<p class="legende" data-sim-legende></p>
-</div>
-
-#### Beobachte
-
-- Welcher Widerstand wächst absolut stärker, welcher relativ?
-- Bei welcher Temperatur wäre der Kupferwiderstand rechnerisch doppelt so groß wie bei 20 °C? Das liegt außerhalb des Diagramms, rechne es mit der Formel nach.
-
-## Üben
-
-[[aufgaben]]
-
-## Kurzfragen
-
-Sechs Fragen zum Wiederholen. Wähle eine Antwort und prüfe sie. Die Erklärung kommt erst danach.
-
-[[kurzfragen]]
+<p class="check" data-id="u34-k"></p>
