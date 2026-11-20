@@ -12,7 +12,11 @@ PLATZ = '<mark class="platzhalter">[AUSFÜLLEN]</mark>'
 
 
 def _leer():
-    return rechtliches.lade(WURZEL)
+    """Daten aus dem Repo, aber mit leeren Feldern: unabhängig davon, was Luis im Editor eingetragen hat."""
+    d = rechtliches.lade(WURZEL)
+    d["impressum"] = {k: "" for k in d["impressum"]}
+    d["datenschutz"] = {k: (v if k == "text" else "") for k, v in d["datenschutz"].items()}
+    return d
 
 
 def _seite(name, daten):

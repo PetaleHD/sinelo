@@ -111,13 +111,20 @@ def test_header_favicon_und_manifest_nutzen_svg(dist):
         assert (dist / i["src"].lstrip("/")).is_file()
 
 
-def test_impressum_und_datenschutz_haben_platzhalter(dist):
-    """Leere Pflichtfelder zeigen den Platzhalter und den Gerüst-Hinweis, leere optionale Felder entfallen."""
+def test_impressum_und_datenschutz_passen_zu_den_daten(dist):
+    """Platzhalter und Gerüst-Hinweis genau dann, wenn ein Pflichtfeld leer ist (Inhalt pflegt Luis im Editor)."""
+    import rechtliches
+    from conftest import WURZEL
+    daten = rechtliches.lade(WURZEL)
+    leer = [k for k in ("name", "anschrift", "email") if not daten["impressum"].get(k, "").strip()]
     imp = (dist / "de/impressum/index.html").read_text(encoding="utf-8")
-    assert imp.count('<mark class="platzhalter">[AUSFÜLLEN]</mark>') >= 3 and "Gerüst" in imp
-    assert "Telefon" not in imp and "Gewerbliche Angaben" not in imp and "Verantwortlich für den Inhalt" not in imp
+    assert imp.count('<mark class="platzhalter">[AUSFÜLLEN]</mark>') >= len(leer)
+    assert ("Gerüst" in imp) == bool(leer)
+    for feld, titel in (("telefon", "Telefon"), ("verantwortlich_abweichend", "Verantwortlich für den Inhalt")):
+        if not daten["impressum"].get(feld, "").strip():
+            assert titel not in imp
     ds = (dist / "de/datenschutz/index.html").read_text(encoding="utf-8")
-    assert "[AUSFÜLLEN]" in ds and "Gerüst" in ds and "Was die Seite technisch tut" in ds
+    assert "Hinweis zur TU Braunschweig" in imp and "<h1>Datenschutzerklärung</h1>" in ds
     fuss = (dist / "de/index.html").read_text(encoding="utf-8")
     assert "kein Angebot der TU Braunschweig" in fuss
     assert "kein Angebot der TU Braunschweig" in imp or "kein Angebot der TU Braunschweig" in fuss

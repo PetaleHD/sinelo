@@ -15,6 +15,8 @@ import time
 
 import jwt
 import pytest
+
+import rechtliches
 from cryptography.hazmat.primitives.asymmetric import rsa
 
 from conftest import WURZEL
@@ -650,7 +652,7 @@ def _recht_senden(d, **extra):
 
 def test_rechtliches_laden(umgebung):
     d = _recht(umgebung)
-    assert d["impressum"]["name"] == "" and d["datenschutz"]["text"].startswith("## ")
+    assert d["impressum"]["name"] == rechtliches.lade(WURZEL)["impressum"]["name"] and d["datenschutz"]["text"].startswith("## ")
     namen = [f["name"] for f in d["felder"]["impressum"]]
     assert namen == ["name", "anschrift", "email", "telefon", "ust_hinweis", "aufsicht_register", "verantwortlich_abweichend"]
     assert [f["pflicht"] for f in d["felder"]["impressum"]][:3] == [True, True, True]
