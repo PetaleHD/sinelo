@@ -514,7 +514,7 @@ def test_vorschau(umgebung):
     assert code == 400
     code, kopf, body = umgebung.anfrage("GET", "/vorschau/gespeichert/get/grundlagen/")
     assert code == 200 and "sandbox allow-scripts" in kopf["Content-Security-Policy"]
-    assert "DATEN-BEGINN" in body.decode()                   # widget.js eingebettet
+    assert "GET.bereit(" in body.decode()                    # widget.js eingebettet (Marker der GET-Widgets; DATEN-BEGINN steht nur in Widgets mit Aufgabendaten)
 
 
 def test_vorschau_bild_eingebettet(umgebung):

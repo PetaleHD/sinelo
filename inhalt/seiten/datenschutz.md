@@ -23,15 +23,17 @@ Rechtsgrundlage ist Art. 6 Abs. 1 Buchst. f DSGVO. Mein berechtigtes Interesse b
 
 ### Zugangskontrolle und Cookies
 
-Die deutsche Startseite ist derzeit durch Cloudflare Access geschützt. Wenn du sie ohne gültige Anmeldung öffnest, wirst du zur Zugangskontrolle von Cloudflare weitergeleitet. Dabei setzt Cloudflare den Cookie `CF_AppSession`. Er schützt den Anmeldevorgang vor gefälschten Anfragen. Cloudflare gibt seine Laufzeit mit 24 Stunden an.
+Die gesamte Website sinelo.org ist derzeit durch Cloudflare Access geschützt. Wenn du eine Seite ohne gültige Anmeldung öffnest, wirst du zur Zugangskontrolle von Cloudflare weitergeleitet. Dabei setzt Cloudflare den Cookie `CF_AppSession`. Er schützt den Anmeldevorgang vor gefälschten Anfragen. Cloudflare gibt seine Laufzeit mit 24 Stunden an.
 
 Bei einer erfolgreichen Anmeldung nutzt Cloudflare außerdem den Cookie `CF_Authorization`, um deine Zugangsberechtigung bei weiteren Anfragen zu prüfen. Die Laufzeit richtet sich nach den Sitzungseinstellungen. Der Apache-Webserver, der die Lernseiten ausliefert, setzt selbst keine Cookies.
 
 Die Zugangskontrolle dient dazu, den geschützten Bereich nur berechtigten Personen zugänglich zu machen. Darin liegt mein berechtigtes Interesse gemäß Art. 6 Abs. 1 Buchst. f DSGVO. Für das Speichern und Auslesen der Cookies, die für den von dir angeforderten geschützten Zugang unbedingt erforderlich sind, gilt § 25 Abs. 2 Nr. 2 TDDDG.
 
-[OFFEN] Hier die tatsächliche Anmeldemethode, einen gegebenenfalls beteiligten Identitätsanbieter, die dabei verarbeiteten Anmeldedaten, die eingestellte Sitzungsdauer sowie die Speicherfristen oder Löschkriterien für Cloudflares Zugriffs- und Sicherheitsprotokolle ergänzen. Weitere tatsächlich aktive Funktionen wie Web Analytics oder Bot Fight Mode mit ihren Auswirkungen ergänzen.
+Die Anmeldung erfolgt mit einem Einmalcode: Auf der Anmeldeseite von Cloudflare gibst du eine E-Mail-Adresse ein, und Cloudflare sendet dir einen Code. Dabei verarbeitet Cloudflare die eingegebene E-Mail-Adresse, den Code und technische Verbindungsdaten. Wer sich anmelden darf, bestimmt eine Zugriffsregel, die ich festlege.
 
-[Informationen von Cloudflare zu Access-Cookies](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/)
+[OFFEN] Speicherfrist von Cloudflares Zugriffs- und Sicherheitsprotokollen angeben und bestätigen, dass Web Analytics und Bot Fight Mode nicht aktiviert sind (im Cloudflare-Dashboard prüfen).
+
+Informationen von Cloudflare zu Access-Cookies: developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/
 
 ### Zugriffs- und Fehlerprotokolle auf meinem Server
 
@@ -47,7 +49,7 @@ Cloudflare sendet bei Aufrufen der geschützten Seite einen sogenannten NEL-Head
 
 Zweck ist die Diagnose von Verbindungsstörungen. Soweit dafür personenbezogene Daten verarbeitet werden, ist mein berechtigtes Interesse an der zuverlässigen Erreichbarkeit der Website die Grundlage gemäß Art. 6 Abs. 1 Buchst. f DSGVO. Laut Cloudflare wird die IP-Adresse beim Empfang eines solchen Berichts nur für die Dauer der Anfrage im Arbeitsspeicher verarbeitet und im System für Netzwerkfehlerberichte nicht protokolliert.
 
-[Informationen von Cloudflare zum Network Error Logging](https://developers.cloudflare.com/network-error-logging/)
+Informationen von Cloudflare zum Network Error Logging: developers.cloudflare.com/network-error-logging/
 
 ### Lernplan, Lernzeit und Pomodoro-Einstellungen
 
@@ -55,13 +57,23 @@ Wenn du die Lernfunktionen verwendest, speichert Sinelo deine Pomodoro-Einstellu
 
 Schriften und die Dateien für die Darstellung mathematischer Formeln lädt die Lernseite von sinelo.org.
 
-[OFFEN] Hier angeben, welche Bedienhandlung die jeweilige Speicherung startet, ob Lernzeit bereits beim Seitenaufruf erfasst wird und wie lange die Daten gespeichert bleiben. Die zutreffende Grundlage für das Speichern und Auslesen ergänzen. Wird eine Einwilligung eingeholt, auch erklären, wo sie für die Zukunft widerrufen werden kann.
+Gespeichert wird nur, wenn du die jeweilige Funktion benutzt:
+
+- Die Pomodoro-Einstellungen (Dauer von Fokus und Pause, Ton) werden gespeichert, wenn du einen dieser Werte änderst.
+- Lernzeit wird pro Thema gespeichert, wenn eine Fokus-Phase des Pomodoro-Timers vollständig abgelaufen ist. Dann wird die Dauer dieser Phase dem Thema gutgeschrieben. Der bloße Aufruf einer Seite erfasst keine Lernzeit. Wenn du eine Fokus-Phase überspringst, wird nichts gutgeschrieben.
+- Die Aufgaben im Lernplan werden gespeichert, sobald du sie änderst. Das Klausurdatum wird gespeichert, wenn du es einträgst oder änderst.
+
+Beim Aufruf einer Seite liest Sinelo bereits gespeicherte Werte aus, um sie anzuzeigen. Die Daten bleiben in deinem Browser, bis du sie dort löschst. Sinelo löscht sie nicht von selbst und legt keine Frist fest. Für das Speichern und Auslesen dieser Angaben, die für die von dir genutzten Lernfunktionen unbedingt erforderlich sind, gilt § 25 Abs. 2 Nr. 2 TDDDG. Eine Einwilligung hole ich dafür nicht ein.
 
 ### Offline-Nutzung und Löschen der Daten
 
 Für die Offline-Nutzung legt ein Service Worker Kopien von Seiten und zugehörigen Dateien im Browser-Cache ab. Bereits gespeicherte Lerninhalte kannst du dadurch auch ohne Internetverbindung öffnen.
 
-[OFFEN] Hier angeben, ob das Offline-Speichern automatisch oder nach einer Auswahl beginnt, wann der Cache geleert oder ersetzt wird und auf welcher Grundlage die Speicherung erfolgt.
+Das Offline-Speichern beginnt automatisch, ohne dass du etwas auswählst. Sobald du eine Seite über HTTPS öffnest und dein Browser Service Worker unterstützt, richtet Sinelo nach dem Laden der Seite einen Service Worker ein. Beim Einrichten lädt er alle Seiten und Dateien der Lernplattform von sinelo.org in einen Cache deines Browsers, nicht nur die Seite, die du gerade geöffnet hast. Danach liefert er Dateien zuerst aus diesem Cache und nur dann aus dem Netz, wenn sie dort fehlen. Zwischengespeichert werden ausschließlich Dateien von sinelo.org, keine Angaben von dir.
+
+Veröffentliche ich eine neue Fassung der Website, ersetzt der Service Worker den Cache durch die neue Fassung und löscht die älteren Sinelo-Caches.
+
+[OFFEN] Rechtsgrundlage für das automatische Vorladen (Speichern und Auslesen im Browser) festlegen und prüfen: Es ist keine Auswahl durch dich vorgesehen.
 
 Du kannst die lokal gespeicherten Lerndaten und Offline-Dateien entfernen, indem du in den Einstellungen deines Browsers die Website-Daten für **sinelo.org** löschst. Dabei werden auch dein Lernplan, dein Klausurdatum und deine Pomodoro-Einstellungen aus diesem Browser entfernt.
 
@@ -79,9 +91,9 @@ Für Übermittlungen an Cloudflare, Inc., die unter das EU-US Data Privacy Frame
 
 [OFFEN] Falls der E-Mail-Dienst oder der Anmeldeanbieter ebenfalls Daten außerhalb des Europäischen Wirtschaftsraums verarbeitet, hier Empfänger, Zielländer, Übermittlungsgrundlage und gegebenenfalls die verfügbaren Garantien ergänzen.
 
-[Datenschutzhinweise von Cloudflare](https://www.cloudflare.com/privacypolicy/)
+Datenschutzhinweise von Cloudflare: www.cloudflare.com/privacypolicy/
 
-[Cloudflares Datenverarbeitungszusatz mit den Übermittlungsregeln in Abschnitt 6](https://www.cloudflare.com/cloudflare-customer-dpa/)
+Cloudflares Datenverarbeitungszusatz mit den Übermittlungsregeln in Abschnitt 6: www.cloudflare.com/cloudflare-customer-dpa/
 
 ### Deine Rechte
 
@@ -114,15 +126,17 @@ The legal basis is Article 6(1)(f) of the General Data Protection Regulation (GD
 
 ### Access controls and cookies
 
-The German homepage is currently protected by Cloudflare Access. If you open it without a valid sign-in, Cloudflare redirects you to its access check. During this process, Cloudflare sets the `CF_AppSession` cookie to protect the sign-in process against forged requests. Cloudflare states that this cookie expires after 24 hours.
+The entire sinelo.org website is currently protected by Cloudflare Access. If you open any page without a valid sign-in, Cloudflare redirects you to its access check. During this process, Cloudflare sets the `CF_AppSession` cookie to protect the sign-in process against forged requests. Cloudflare states that this cookie expires after 24 hours.
 
 After a successful sign-in, Cloudflare also uses the `CF_Authorization` cookie to check your access permissions on subsequent requests. Its lifetime depends on the session settings. The Apache web server that serves the learning pages does not set cookies itself.
 
 I use access controls to restrict the protected area to authorized users. This is my legitimate interest under Article 6(1)(f) GDPR. Storing and reading cookies that are strictly necessary to provide the protected access you request falls under section 25(2), point 2, of the German Telecommunications and Digital Services Data Protection Act (TDDDG).
 
-[OFFEN] Specify the sign-in method, any identity provider involved, the sign-in data processed, the configured session duration, and the retention periods or deletion criteria for Cloudflare access and security logs. Describe any other enabled features, such as Web Analytics or Bot Fight Mode, and their effects.
+Sign-in uses a one-time code: on Cloudflare's sign-in page you enter an email address, and Cloudflare sends you a code. In doing so, Cloudflare processes the email address you enter, the code and technical connection data. An access rule that I define determines who may sign in.
 
-[Cloudflare’s documentation on Access cookies](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/)
+[OFFEN] State the retention period of Cloudflare's access and security logs and confirm that Web Analytics and Bot Fight Mode are not enabled (check in the Cloudflare dashboard).
+
+Cloudflare’s documentation on Access cookies: developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/
 
 ### Access and error logs on my server
 
@@ -138,7 +152,7 @@ Cloudflare sends a Network Error Logging (NEL) header when the protected page is
 
 The purpose is to diagnose connection failures. Where this involves personal data, the legal basis is my legitimate interest in keeping the website available under Article 6(1)(f) GDPR. According to Cloudflare, when it receives such a report, the IP address is held in memory only for the duration of the request and is not logged in its Network Error Logging system.
 
-[Cloudflare’s Network Error Logging documentation](https://developers.cloudflare.com/network-error-logging/)
+Cloudflare’s Network Error Logging documentation: developers.cloudflare.com/network-error-logging/
 
 ### Study plan, study time and Pomodoro settings
 
@@ -146,13 +160,23 @@ When you use the learning features, Sinelo saves your Pomodoro timer settings, s
 
 The learning pages load fonts and the files needed to display mathematical formulas from sinelo.org.
 
-[OFFEN] Specify what action triggers each type of storage, whether study time starts being recorded as soon as a page opens, and how long the data is kept. State the applicable basis for storing and reading the data. If consent is requested, explain where it can be withdrawn.
+Data is stored only when you use the relevant feature:
+
+- Pomodoro settings (focus and break length, sound) are saved when you change one of these values.
+- Study time is saved per topic when a Pomodoro focus period has run to the end. The length of that period is then added to the topic. Opening a page does not record any study time. If you skip a focus period, nothing is added.
+- Study plan tasks are saved as soon as you change them. The exam date is saved when you enter or change it.
+
+When you open a page, Sinelo reads previously saved values in order to display them. The data stays in your browser until you delete it there. Sinelo does not delete it automatically and sets no retention period. Section 25(2), point 2, TDDDG applies to storing and reading this information, which is strictly necessary for the learning features you use. I do not ask for consent for this.
 
 ### Offline use and deleting stored data
 
 A service worker saves copies of pages and related files in your browser cache for offline use. This lets you open previously saved learning materials without an internet connection.
 
-[OFFEN] Specify whether offline storage begins automatically or after you select it, when the cache is cleared or replaced, and the basis for storing the files.
+Offline storage starts automatically, without you selecting anything. As soon as you open a page over HTTPS and your browser supports service workers, Sinelo sets up a service worker after the page has loaded. During setup it downloads all pages and files of the learning platform from sinelo.org into a cache in your browser, not only the page you have open. Afterwards it serves files from this cache first and from the network only if they are missing from the cache. Only files from sinelo.org are cached, never information that you enter.
+
+When I publish a new version of the website, the service worker replaces the cache with the new version and deletes older Sinelo caches.
+
+[OFFEN] Determine and review the legal basis for the automatic pre-loading (storing and reading information in your browser): no choice by you is provided.
 
 To remove your locally stored study data and offline files, clear the site data for **sinelo.org** in your browser settings. This also removes your study plan, exam date and Pomodoro settings from that browser.
 
@@ -170,9 +194,9 @@ Transfers to Cloudflare, Inc. that fall within the scope of the EU-US Data Priva
 
 [OFFEN] If the email provider or sign-in provider also processes data outside the European Economic Area, specify the recipients, destination countries, transfer mechanism and, where applicable, the safeguards available.
 
-[Cloudflare’s privacy policy](https://www.cloudflare.com/privacypolicy/)
+Cloudflare’s privacy policy: www.cloudflare.com/privacypolicy/
 
-[Cloudflare’s Data Processing Addendum, including the transfer provisions in section 6](https://www.cloudflare.com/cloudflare-customer-dpa/)
+Cloudflare’s Data Processing Addendum, including the transfer provisions in section 6: www.cloudflare.com/cloudflare-customer-dpa/
 
 ### Your rights
 
