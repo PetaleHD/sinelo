@@ -25,6 +25,13 @@
     <details open class="ed-liste-klapp">
       <summary>Module und Seiten</summary>
       <div data-liste></div>
+      <div class="ed-modul">
+        <h2>Rechtliches</h2>
+        <ul class="ed-themen">
+          <li><button type="button" class="ed-thema" data-aktion="rechtliches" data-welche="impressum">Impressum</button></li>
+          <li><button type="button" class="ed-thema" data-aktion="rechtliches" data-welche="datenschutz">Datenschutz</button></li>
+        </ul>
+      </div>
       <div class="ed-liste-knoepfe">
         <button type="button" class="knopf sekundaer" data-aktion="landkarte">Landkarte ordnen</button>
         <button type="button" class="knopf sekundaer" data-aktion="neue-seite">Neue Seite</button>
@@ -97,6 +104,32 @@
         <p class="ed-hilfe">Jede Speicherung ist ein Commit. „In den Editor laden“ zeigt einen alten Stand zum Weiterbearbeiten,
           „Zurücksetzen“ speichert ihn sofort als neuen Stand.</p>
         <ol class="ed-verlauf" data-verlauf></ol>
+      </div>
+    </section>
+
+    <section data-ansicht="rechtliches" hidden>
+      <div class="ed-seitenkopf">
+        <div>
+          <p class="mono ed-pfad">Rechtliches</p>
+          <h1 data-recht-titel>Impressum</h1>
+          <span class="ed-geaendert" data-geaendert-recht hidden>ungespeichert</span>
+        </div>
+        <div class="ed-seitenknoepfe">
+          <input type="text" class="ed-eingabe" data-recht-nachricht placeholder="Was wurde geändert? (optional)" aria-label="Beschreibung der Änderung" maxlength="200">
+          <button type="button" class="knopf primaer" data-aktion="rechtliches-speichern">Speichern</button>
+        </div>
+      </div>
+      <p class="ed-hilfe">Impressum und Datenschutz werden gemeinsam gespeichert (ein Commit). Nur Klartext, kein HTML.
+        Leere Pflichtfelder erscheinen auf der Seite als <code>[AUSFÜLLEN]</code>, leere optionale Felder entfallen;
+        der Hinweis „Gerüst“ verschwindet, sobald alle Pflichtfelder gefüllt sind. Der Hinweis zur TU Braunschweig bleibt fest.
+        <b>Veröffentlichen</b> (oben) bringt die Änderung auf die Seite.</p>
+      <div data-recht-panel="impressum" class="ed-formular" hidden></div>
+      <div data-recht-panel="datenschutz" hidden>
+        <div class="ed-formular" data-recht-datenschutz-felder></div>
+        <p class="ed-hilfe">Weitere Abschnitte als Markdown. Jeder Abschnitt beginnt mit <code>## Überschrift</code>.
+          <code>[AUSFÜLLEN]</code> erscheint als Platzhalter und hält den Hinweis „Gerüst“ aufrecht. Link zum Impressum:
+          <code>[Impressum](/de/impressum/)</code>.</p>
+        <textarea class="ed-text mono" data-recht-text spellcheck="true" aria-label="Datenschutztext (Markdown)"></textarea>
       </div>
     </section>
 

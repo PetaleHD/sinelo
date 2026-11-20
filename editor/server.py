@@ -28,6 +28,7 @@ sys.path.insert(0, str(ORDNER.parent))
 
 import artefakt_daten  # noqa: E402
 import mini_md  # noqa: E402
+import rechtliches  # noqa: E402
 
 from editor import konfig as konfig_modul  # noqa: E402
 from editor import bilder  # noqa: E402
@@ -42,6 +43,7 @@ EDITOR_CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 
               "frame-ancestors 'none'")
 DATEN_CSP = "default-src 'none'; frame-ancestors 'none'; sandbox"
 EDITOR_DATEIEN = {"editor.js": "text/javascript; charset=utf-8", "editor.css": "text/css; charset=utf-8"}
+FELD_SCHLUESSEL = ("name", "beschriftung", "max", "mehrzeilig", "pflicht")
 SEITE = r"/api/seite/([a-z0-9-]{1,50})/([a-z0-9-]{1,50})"
 
 
@@ -211,6 +213,12 @@ class Anfrage(BaseHTTPRequestHandler):
         m = re.fullmatch(SEITE + r"/stand/([0-9a-f]{7,40})", pfad)
         if m:
             return self.json(200, app.repo.stand_von(m.group(1), m.group(2), m.group(3)))
+        if pfad == "/api/rechtliches":
+            d = app.repo.rechtliches_lade()
+            d["felder"] = {"impressum": [dict(zip(FELD_SCHLUESSEL, f)) for f in rechtliches.FELDER_IMPRESSUM],
+                           "datenschutz": [dict(zip(FELD_SCHLUESSEL, f)) for f in rechtliches.FELDER_DATENSCHUTZ]}
+            d["text_max"] = rechtliches.TEXT_MAX
+            return self.json(200, d)
         if pfad == "/api/veroeffentlichen":
             return self.json(200, app.veroeffentlicher.zustand())
         m = re.fullmatch(r"/vorschau/([A-Za-z0-9_-]{20,40})/", pfad)
@@ -277,6 +285,14 @@ class Anfrage(BaseHTTPRequestHandler):
                 kennung = app.vorschau.erstelle(modul, thema, daten, claims.get("email") or claims.get("sub"))
                 return self.json(200, {"url": f"/vorschau/{kennung}/"})
             return self.json(200, app.repo.zuruecksetzen(modul, thema, daten.get("commit"), wer))
+        if pfad == "/api/rechtliches/speichern":
+            return self.json(200, app.repo.speichere_rechtliches(daten, wer))
+        if pfad == "/api/rechtliches/pruefen":
+            app.repo.rechtliches_pruefe(daten)
+            return self.json(200, {"ok": True})
+        if pfad == "/api/rechtliches/vorschau":
+            kennung = app.vorschau.erstelle_rechtliches(daten.get("seite"), daten, claims.get("email") or claims.get("sub"))
+            return self.json(200, {"url": f"/vorschau/{kennung}/"})
         if pfad == "/api/module":
             return self.json(200, app.repo.speichere_module({"module": daten.get("module")}, wer, daten.get("stand")))
         if pfad == "/api/modul/neu":

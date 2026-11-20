@@ -184,8 +184,10 @@ def test_migration_gibt_gleiche_seiten(tmp_path):
         assert r.returncode == 0, r.stderr
     try:
         neu = WURZEL / "dist-vergleich"
-        seiten = sorted(p.relative_to(alt / "dist") for p in (alt / "dist/de").rglob("index.html"))
-        assert len(seiten) >= 10
+        # Impressum und Datenschutz kommen seit inhalt/rechtliches aus Daten (eigene Tests in test_rechtliches.py)
+        seiten = sorted(p.relative_to(alt / "dist") for p in (alt / "dist/de").rglob("index.html")
+                        if p.parent.name not in ("impressum", "datenschutz"))
+        assert len(seiten) >= 8
         for s in seiten:
             a = (alt / "dist" / s).read_text(encoding="utf-8")
             n = (neu / s).read_text(encoding="utf-8").replace('<script defer src="/static/js/kurzfragen.js"></script>\n', "")

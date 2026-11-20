@@ -20,6 +20,8 @@ from pathlib import Path
 import build
 from tools import tokens_css
 
+from .speicher import Eingabefehler
+
 LEBENSDAUER = 30 * 60
 MAX_EINTRAEGE = 12
 UPLOAD = re.compile(r"/static/img/uploads/([a-z0-9][a-z0-9-]{0,62}\.(?:png|jpg|webp|svg))")
@@ -146,10 +148,19 @@ class Vorschau:
             raise RuntimeError("CSP-Platzhalter nicht eindeutig")
         return self.eigenstaendig(html, meta["_ordner"])
 
-    def erstelle(self, modul, thema, teile, wer):
-        """Rendert ungespeicherte Teile; gibt die Kennung der Vorschau zurück."""
-        neu = self.repo.pruefe_teile(modul, thema, teile)
-        html, csp = self._seite(neu["meta"], neu)
+    def erstelle_rechtliches(self, name, daten, wer):
+        """Rendert Impressum oder Datenschutz aus ungespeicherten Daten; gibt die Kennung zurück."""
+        if not isinstance(name, str) or name not in build.RECHTLICH_TITEL:
+            raise Eingabefehler("Unbekannte Seite")
+        neu = self.repo.rechtliches_pruefe(daten)
+        module = build.lade_module(self.wurzel)
+        build.module_mit_aufwand(module, build.lade_artefakte(self.wurzel))
+        html = build.rechtliche_seite(self.env, build.basisdaten(module), name, neu, csp=PLATZHALTER_CSP)
+        if html.count(PLATZHALTER_CSP) != 1:
+            raise RuntimeError("CSP-Platzhalter nicht eindeutig")
+        return self._ablegen(wer, *self.eigenstaendig(html, None))
+
+    def _ablegen(self, wer, html, csp):
         kennung = secrets.token_urlsafe(18)
         with self._sperre:
             jetzt = time.time()
@@ -159,6 +170,12 @@ class Vorschau:
                 del self._ablage[min(self._ablage, key=lambda k: self._ablage[k][0])]
             self._ablage[kennung] = (jetzt, wer, html, csp)
         return kennung
+
+    def erstelle(self, modul, thema, teile, wer):
+        """Rendert ungespeicherte Teile; gibt die Kennung der Vorschau zurück."""
+        neu = self.repo.pruefe_teile(modul, thema, teile)
+        html, csp = self._seite(neu["meta"], neu)
+        return self._ablegen(wer, html, csp)
 
     def hole(self, kennung, wer):
         """(html, csp) oder None."""

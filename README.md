@@ -10,6 +10,7 @@ Stand: Entwurf, nichts veröffentlicht. Kein Angebot der TU Braunschweig.
 build.py                  Python-Build (Jinja2): Vorlagen + Inhalte -> dist/
 mini_md.py                kleiner Markdown-Umsetzer für Artefakt-Texte
 artefakt_daten.py         Aufgaben/Kurzfragen als Daten: Schema, Prüfung, HTML der Bausteine
+rechtliches.py            Impressum und Datenschutz als Daten: Felder, Prüfung, Aufbereitung für die Vorlagen
 editor/                   Web-Editor (Abschnitt „Editor“), Dienst sinelo-editor
 tokens.json               Design System „Lehrbuch Dunkelgrün“ (verbindlich)
 tools/tokens_css.py       erzeugt tokens.css aus tokens.json
@@ -25,6 +26,7 @@ static/img/               Logo als SVG (sinelo-logo.svg für die Kopfleiste, sin
                           die älteren verkleinerten PNGs (sinelo-logo-kopf.png, sinelo-logo-gruen.png) werden nicht mehr verwendet
 vendor/                   KaTeX 0.16.11 und Schriften (Nunito Sans, Source Code Pro) lokal, mit Lizenzen
 inhalt/module.json        Modulübersicht (Landkarte)
+inhalt/rechtliches/       impressum.json, datenschutz.json (Verantwortlicher, Kontakt), datenschutz.md (übrige Abschnitte)
 artefakte/<modul>/<thema>/  Artefakt-Format: artefakt.json, inhalt.de.md, aufgaben.json, kurzfragen.json,
                           pruefung.py, widget.js (nur bei Simulationen)
                           Module: regelungstechnik (1 Thema), get (5 Seiten, siehe „GET-Modul“)
@@ -109,6 +111,12 @@ plus Jinja2 und PyJWT.
 - **Bearbeiten:** links Module und Seiten, rechts Reiter Text (Markdown mit LaTeX), Aufgaben (Lösungsschritte mit Hinweis,
   Formeln, Erklärung; Antwortfelder mit Sollwert, Toleranz, Einheit), Kurzfragen (Frage, Optionen, richtige, Erklärung),
   Einstellungen (Titel, Lernziele, Status Entwurf/im Council), Verlauf. Vorschau im echten Design (gleiche Vorlagen, CSS, Bausteine).
+- **Rechtliches:** links Impressum und Datenschutz. Impressum: Name, Anschrift, E-Mail (Pflicht), Telefon, Umsatzsteuer-Hinweis,
+  Aufsicht/Register, abweichend Verantwortliche (optional). Datenschutz: Verantwortlicher und Kontakt (leer = Angaben aus dem
+  Impressum) und der Text als Markdown (`## Abschnitt`, gleiche Abdichtung wie Thementexte; `[AUSFÜLLEN]` wird als Platzhalter
+  markiert). Felder nur als Klartext (kein HTML, Längenlimits, E-Mail-Format), Vorschau im echten Design, Speichern als ein
+  Git-Commit, gleiche Zugangs-, CSRF- und Pfadprüfungen wie bei Seiten. Neue Datei `rechtliches.py` steht in der Unit unter
+  `ReadOnlyPaths` (nach `git pull` `editor-einrichten.sh` erneut ausführen).
 - **Neue Seiten und Module**, Landkarte ordnen (Reihenfolge, Titel, verfügbar/in Vorbereitung), Bilder hochladen
   (PNG, JPEG, WebP, SVG bis 5 MB; Typ am Inhalt erkannt, SVG mit Skripten/Event-Handlern/externen Verweisen abgelehnt
   und bereinigt neu geschrieben, Dateinamen bereinigt, nie überschrieben).
@@ -179,7 +187,9 @@ Code-Änderungen: `sudo systemctl restart sinelo-editor` (als verwalter).
   steht auf „nicht geprueft“ und ist auf der Seite als Entwurf gekennzeichnet.
 - **Englisch:** nur Hinweisseite; Übersetzung und Sprach-Gutachter fehlen.
 - **KI-Tutor:** zurückgestellt, nur Platzhalter-Karte ohne Aufruf. Backend, Konten, Kontingent, Bezahlung fehlen.
-- **Rechtliches:** Impressum und Datenschutz sind Gerüste mit `[AUSFÜLLEN]`; Lizenz der eigenen Inhalte festlegen.
+- **Rechtliches:** Impressum und Datenschutz stehen als Daten in `inhalt/rechtliches/` und werden im Editor (Bereich „Rechtliches“)
+  gepflegt. Leere Pflichtfelder (Name, Anschrift, E-Mail) erscheinen als `[AUSFÜLLEN]` mit Hinweis „Gerüst“, leere optionale
+  Felder entfallen. Rechtliche Prüfung steht aus; Lizenz der eigenen Inhalte festlegen.
 - **Logo:** SVG-Fassungen und quadratisches Symbol sind da (Abschnitt „Logo“), mit brand-Grün. Offen: Luis prüft den Sichtvergleich
   (`tools/logo-vergleich/`), ob die Näherung als „identisch“ genügt; die alten PNGs in `static/img/` sind unbenutzt und könnten entfernt werden.
 - **Funktionen laut Konzept, noch nicht gebaut:** Fokusmodus, Fortschritt pro Thema, Spaced Repetition, automatischer Lernplan,

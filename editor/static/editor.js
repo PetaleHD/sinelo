@@ -17,6 +17,7 @@
     laufTimer: null,
     ladeNr: 0,              // jede Seitenauswahl zählt hoch; ältere Antworten werden verworfen
     revision: 0,            // jede Eingabe zählt hoch; nach dem Speichern nur übernehmen, wenn unverändert
+    recht: null,            // Rechtliches offen: {welche, daten, felder, stand, textMax}
     beschaeftigt: false     // Laden oder Speichern läuft: keine zweite Schreibaktion
   };
   var STATUS_TEXT = { 'nicht geprueft': 'Entwurf', 'im council': 'im Council', 'freigegeben': 'freigegeben' };
@@ -70,6 +71,7 @@
     z.geaendert = ja;
     if (ja) { z.revision += 1; }
     $('[data-geaendert]').hidden = !ja;
+    $('[data-geaendert-recht]').hidden = !ja;
     if (ja) { vorschauBald(); }
   }
 
@@ -78,6 +80,7 @@
   });
 
   function ansicht(name) {
+    if (name !== 'rechtliches') { z.recht = null; }
     $$('[data-ansicht]').forEach(function (s) { s.hidden = s.getAttribute('data-ansicht') !== name; });
   }
 
@@ -366,11 +369,15 @@
   }
 
   function vorschau() {
-    if (!z.seite || !z.daten) { return; }
+    var recht = z.recht;
+    if (!recht && (!z.seite || !z.daten)) { return; }
     var fehler = $('[data-vorschau-fehler]');
     var nr = z.ladeNr;
-    api('POST', seitePfad() + '/vorschau', teile()).then(function (r) {
-      if (nr !== z.ladeNr) { return; }
+    var anfrage = recht
+      ? api('POST', '/api/rechtliches/vorschau', { seite: recht.welche, impressum: recht.daten.impressum, datenschutz: recht.daten.datenschutz })
+      : api('POST', seitePfad() + '/vorschau', teile());
+    anfrage.then(function (r) {
+      if (nr !== z.ladeNr || (recht && z.recht !== recht)) { return; }
       fehler.hidden = true;
       $('[data-vorschau]').src = r.url;
       var tab = $('[data-vorschau-tab]');
@@ -380,6 +387,74 @@
       fehler.textContent = 'Noch nicht gültig: ' + e.message;
       fehler.hidden = false;
     });
+  }
+
+  /* ---------- Rechtliches: Impressum und Datenschutz ---------- */
+
+  function oeffneRechtliches(welche) {
+    if (welche !== 'impressum' && welche !== 'datenschutz') { return; }
+    if (z.recht) { zeigeRechtliches(welche); return; }          /* gleiche Daten, anderer Teil */
+    if (!verwerfenOk()) { return; }
+    var nr = ++z.ladeNr;
+    z.beschaeftigt = true;
+    api('GET', '/api/rechtliches').then(function (d) {
+      if (nr !== z.ladeNr) { return; }
+      z.seite = null;
+      ansicht('rechtliches');
+      z.recht = { welche: welche, daten: { impressum: d.impressum, datenschutz: d.datenschutz }, felder: d.felder,
+        stand: d.stand, textMax: d.text_max };
+      zeichneRechtliches();
+      geaendert(false);
+      zeichneListe();
+      zeigeRechtliches(welche);
+    }).catch(function (e) { melde(e.message, 'fehler'); }).then(function () {
+      if (nr === z.ladeNr) { z.beschaeftigt = false; }
+    });
+  }
+
+  function zeigeRechtliches(welche) {
+    z.recht.welche = welche;
+    $('[data-recht-titel]').textContent = welche === 'impressum' ? 'Impressum' : 'Datenschutz';
+    $$('[data-recht-panel]').forEach(function (p) { p.hidden = p.getAttribute('data-recht-panel') !== welche; });
+    $$('[data-aktion="rechtliches"]').forEach(function (b) {
+      var aktiv = b.getAttribute('data-welche') === welche;
+      b.className = 'ed-thema' + (aktiv ? ' aktiv' : '');
+      b.setAttribute('aria-current', aktiv ? 'page' : 'false');
+    });
+    vorschau();
+  }
+
+  function zeichneRechtliches() {
+    var r = z.recht;
+    var bauen = function (wurzel, felder, daten) {
+      leeren(wurzel);
+      felder.forEach(function (f) {
+        wurzel.appendChild(feld(f.beschriftung + (f.pflicht ? ' *' : ''), daten[f.name], function (v) { daten[f.name] = v; geaendert(true); },
+          { max: f.max, zeilen: f.mehrzeilig ? 4 : 0, breit: true, typ: f.name === 'email' ? 'email' : 'text' }));
+      });
+    };
+    var imp = $('[data-recht-panel="impressum"]');
+    bauen(imp, r.felder.impressum, r.daten.impressum);
+    imp.appendChild(el('p', { klasse: 'ed-hilfe', text: '* Pflichtfeld' }));
+    bauen($('[data-recht-datenschutz-felder]'), r.felder.datenschutz, r.daten.datenschutz);
+    var text = $('[data-recht-text]');
+    text.value = r.daten.datenschutz.text;
+    text.maxLength = r.textMax;
+  }
+
+  function speichereRechtliches() {
+    var r = z.recht;
+    if (!r || z.beschaeftigt) { return; }
+    var nr = z.ladeNr, revision = z.revision;
+    var d = { impressum: r.daten.impressum, datenschutz: r.daten.datenschutz, stand: r.stand, nachricht: $('[data-recht-nachricht]').value.trim() };
+    z.beschaeftigt = true;
+    api('POST', '/api/rechtliches/speichern', d).then(function (res) {
+      melde(res.commit ? 'Gespeichert (Commit ' + res.commit.slice(0, 9) + ').' : 'Keine Änderung.', 'ok');
+      if (nr !== z.ladeNr || z.recht !== r) { return; }
+      $('[data-recht-nachricht]').value = '';
+      r.stand = res.stand;
+      if (z.revision === revision) { geaendert(false); }
+    }).catch(function (e) { melde(e.message, 'fehler'); }).then(function () { z.beschaeftigt = false; });
   }
 
   /* ---------- Verlauf ---------- */
@@ -616,6 +691,8 @@
         var a = b.getAttribute('data-aktion');
         if (a === 'speichern') { speichern(); }
         if (a === 'vorschau') { vorschau(); }
+        if (a === 'rechtliches') { oeffneRechtliches(b.getAttribute('data-welche')); }
+        if (a === 'rechtliches-speichern') { speichereRechtliches(); }
         if (a === 'landkarte') { zeigeLandkarte(); }
         if (a === 'landkarte-speichern') { landkarteSpeichern(); }
         if (a === 'neue-seite') { zeigeNeu('seite'); }
@@ -635,9 +712,15 @@
       if (r) { reiter(r.getAttribute('data-reiter')); }
     });
     $('[data-inhalt]').addEventListener('input', function () { geaendert(true); });
+    $('[data-recht-text]').addEventListener('input', function (e) {
+      if (z.recht) { z.recht.daten.datenschutz.text = e.target.value; geaendert(true); }
+    });
     $('[data-bild-datei]').addEventListener('change', function (e) { bildHochladen(e.target.files[0]); e.target.value = ''; });
     document.addEventListener('keydown', function (e) {
-      if ((e.ctrlKey || e.metaKey) && e.key === 's' && z.seite && !$('[data-ansicht="seite"]').hidden) { e.preventDefault(); speichern(); }
+      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+        if (z.seite && !$('[data-ansicht="seite"]').hidden) { e.preventDefault(); speichern(); }
+        if (z.recht && !$('[data-ansicht="rechtliches"]').hidden) { e.preventDefault(); speichereRechtliches(); }
+      }
     });
     ladeUebersicht();
   }
