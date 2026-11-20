@@ -17,7 +17,7 @@ E-Mail für Datenschutzfragen: {{email}}
 
 Ich betreibe Sinelo als privates, nichtkommerzielles Lernprojekt auf einem eigenen Raspberry Pi. Ein Apache-Webserver liefert die Lernseiten als statische Dateien aus. Damit sie über das Internet erreichbar sind, nutze ich den Dienst Cloudflare Tunnel.
 
-Wenn du sinelo.org online aufrufst, verbindet sich dein Browser zunächst mit Cloudflare. Cloudflare verarbeitet dabei unter anderem deine öffentliche IP-Adresse, die angeforderte Internetadresse und technische Verbindungsdaten. Anfragen an meinen Webserver leitet Cloudflare über einen verschlüsselten Tunnel weiter.
+Wenn du sinelo.org online aufrufst, verbindet sich dein Browser zunächst mit Cloudflare. Cloudflare verarbeitet dabei unter anderem deine öffentliche IP-Adresse, die angeforderte Internetadresse und technische Verbindungsdaten. Anfragen an meinen Webserver leitet Cloudflare über einen verschlüsselten Tunnel weiter. Außerdem prüft Cloudflare eingehende Anfragen mit Schutzregeln gegen Angriffe und automatisierte Zugriffe (Cloudflare Managed Ruleset, Einstellungen zum Zugriff von KI-Crawlern). Bot Fight Mode und AI Labyrinth sind ausgeschaltet. Cloudflare Web Analytics ist für sinelo.org nicht eingerichtet.
 
 Rechtsgrundlage ist Art. 6 Abs. 1 Buchst. f DSGVO. Mein berechtigtes Interesse besteht darin, die Lernplattform zuverlässig bereitzustellen und meinen Server vor direkten Zugriffen aus dem Internet zu schützen.
 
@@ -31,7 +31,11 @@ Die Zugangskontrolle dient dazu, den geschützten Bereich nur berechtigten Perso
 
 Die Anmeldung erfolgt mit einem Einmalcode: Auf der Anmeldeseite von Cloudflare gibst du eine E-Mail-Adresse ein, und Cloudflare sendet dir einen Code. Dabei verarbeitet Cloudflare die eingegebene E-Mail-Adresse, den Code und technische Verbindungsdaten. Wer sich anmelden darf, bestimmt eine Zugriffsregel, die ich festlege.
 
-[OFFEN] Speicherfrist von Cloudflares Zugriffs- und Sicherheitsprotokollen angeben und bestätigen, dass Web Analytics und Bot Fight Mode nicht aktiviert sind (im Cloudflare-Dashboard prüfen).
+Laut Cloudflare werden die Zugriffsprotokolle von Cloudflare Access im Tarif „Free“ 24 Stunden gespeichert, in anderen Tarifen bis zu 180 Tage.
+
+[OFFEN] Prüfen, welchen Zero-Trust-Tarif ich nutze (Cloudflare One, Einstellungen), und die Angabe oben entsprechend anpassen.
+
+Cloudflare zur Aufbewahrung von Zero-Trust-Protokollen: developers.cloudflare.com/cloudflare-one/insights/logs/#log-retention
 
 Informationen von Cloudflare zu Access-Cookies: developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/
 
@@ -67,21 +71,23 @@ Beim Aufruf einer Seite liest Sinelo bereits gespeicherte Werte aus, um sie anzu
 
 ### Offline-Nutzung und Löschen der Daten
 
-Für die Offline-Nutzung legt ein Service Worker Kopien von Seiten und zugehörigen Dateien im Browser-Cache ab. Bereits gespeicherte Lerninhalte kannst du dadurch auch ohne Internetverbindung öffnen.
+Der Offline-Speicher ist standardmäßig ausgeschaltet. Er beginnt nur, wenn du am Ende einer Seite auf „Offline verfügbar machen“ klickst. Dann richtet dein Browser einen Service Worker ein. Er lädt alle Seiten und Dateien der Lernplattform von sinelo.org in einen Cache deines Browsers, nicht nur die Seite, die du gerade geöffnet hast. Danach liefert er Dateien zuerst aus diesem Cache und nur dann aus dem Netz, wenn sie dort fehlen. Zwischengespeichert werden ausschließlich Dateien von sinelo.org, keine Angaben von dir. Bereits gespeicherte Lerninhalte kannst du dadurch auch ohne Internetverbindung öffnen.
 
-Das Offline-Speichern beginnt automatisch, ohne dass du etwas auswählst. Sobald du eine Seite über HTTPS öffnest und dein Browser Service Worker unterstützt, richtet Sinelo nach dem Laden der Seite einen Service Worker ein. Beim Einrichten lädt er alle Seiten und Dateien der Lernplattform von sinelo.org in einen Cache deines Browsers, nicht nur die Seite, die du gerade geöffnet hast. Danach liefert er Dateien zuerst aus diesem Cache und nur dann aus dem Netz, wenn sie dort fehlen. Zwischengespeichert werden ausschließlich Dateien von sinelo.org, keine Angaben von dir.
+Deine Entscheidung merkt sich Sinelo im lokalen Speicher deines Browsers (Eintrag „offline“). Mit „Offline-Speicher löschen“ entfernst du den Service Worker und den Cache wieder. Hast du Sinelo früher besucht, räumt die Seite bei einem Aufruf ohne ausdrückliche Wahl einen alten Service Worker und seinen Cache automatisch auf.
 
 Veröffentliche ich eine neue Fassung der Website, ersetzt der Service Worker den Cache durch die neue Fassung und löscht die älteren Sinelo-Caches.
 
-[OFFEN] Rechtsgrundlage für das automatische Vorladen (Speichern und Auslesen im Browser) festlegen und prüfen: Es ist keine Auswahl durch dich vorgesehen.
+Da die Speicherung auf deine ausdrückliche Anforderung hin erfolgt, gilt für das Speichern und Auslesen § 25 Abs. 2 Nr. 2 TDDDG.
 
-Du kannst die lokal gespeicherten Lerndaten und Offline-Dateien entfernen, indem du in den Einstellungen deines Browsers die Website-Daten für **sinelo.org** löschst. Dabei werden auch dein Lernplan, dein Klausurdatum und deine Pomodoro-Einstellungen aus diesem Browser entfernt.
+Du kannst die lokal gespeicherten Lerndaten und Offline-Dateien auch entfernen, indem du in den Einstellungen deines Browsers die Website-Daten für **sinelo.org** löschst. Dabei werden auch dein Lernplan, dein Klausurdatum und deine Pomodoro-Einstellungen aus diesem Browser entfernt.
 
 ### Kontakt per E-Mail
 
 Wenn du an {{email}} schreibst, verwende ich deine Absenderadresse, den Inhalt deiner Nachricht und die Angaben, die du freiwillig mitsendest, um dir zu antworten. Bei allgemeinen Anfragen ist die Rechtsgrundlage Art. 6 Abs. 1 Buchst. f DSGVO. Mein berechtigtes Interesse besteht darin, dein Anliegen zu bearbeiten.
 
-[OFFEN] Hier den Anbieter des Postfachs, gegebenenfalls den für die Weiterleitung eingesetzten Dienst und die tatsächliche Löschfrist oder das Löschkriterium für erledigte Korrespondenz eintragen.
+Die Adresse {{email}} ist derzeit eine reine Weiterleitung. Sie hat kein eigenes Postfach. Cloudflare Email Routing nimmt Nachrichten an diese Adresse entgegen und leitet sie an ein privates Postfach von mir bei WEB.DE weiter. Dabei verarbeitet Cloudflare die Nachricht, bei WEB.DE liegt sie anschließend in meinem Postfach.
+
+[OFFEN] Die tatsächliche Löschfrist oder das Löschkriterium für erledigte Korrespondenz eintragen, zum Beispiel „Ich lösche Nachrichten spätestens sechs Monate nach Abschluss der Anfrage“.
 
 ### Empfänger und internationale Datenübermittlungen
 
@@ -89,7 +95,7 @@ Cloudflare erhält im Rahmen der oben beschriebenen Dienste Verbindungs-, Zugrif
 
 Für Übermittlungen an Cloudflare, Inc., die unter das EU-US Data Privacy Framework fallen, gilt der zugehörige Angemessenheitsbeschluss der Europäischen Kommission. Für Übermittlungen, für die kein Angemessenheitsbeschluss gilt, sehen Cloudflares Datenschutzbedingungen EU-Standardvertragsklauseln und zusätzliche Schutzmaßnahmen vor.
 
-[OFFEN] Falls der E-Mail-Dienst oder der Anmeldeanbieter ebenfalls Daten außerhalb des Europäischen Wirtschaftsraums verarbeitet, hier Empfänger, Zielländer, Übermittlungsgrundlage und gegebenenfalls die verfügbaren Garantien ergänzen.
+Die Weiterleitung von E-Mails und die Anmeldung bei Cloudflare Access laufen ebenfalls über Cloudflare; hierfür gelten dieselben Grundlagen. Das Zielpostfach liegt bei WEB.DE, einem Anbieter mit Sitz in Deutschland. WEB.DE verarbeitet die dort eingegangenen Nachrichten nach seinen eigenen Datenschutzhinweisen.
 
 Datenschutzhinweise von Cloudflare: www.cloudflare.com/privacypolicy/
 
@@ -120,7 +126,7 @@ Email for privacy enquiries: {{email}}
 
 I run Sinelo as a private, non-commercial learning project on my own Raspberry Pi. An Apache web server serves the learning pages as static files. I use Cloudflare Tunnel to make them accessible over the internet.
 
-When you visit sinelo.org online, your browser first connects to Cloudflare. Cloudflare processes information including your public IP address, the web address you request and technical connection data. Cloudflare forwards requests to my web server through an encrypted tunnel.
+When you visit sinelo.org online, your browser first connects to Cloudflare. Cloudflare processes information including your public IP address, the web address you request and technical connection data. Cloudflare forwards requests to my web server through an encrypted tunnel. Cloudflare also checks incoming requests with protection rules against attacks and automated access (Cloudflare Managed Ruleset, settings for access by AI crawlers). Bot Fight Mode and AI Labyrinth are switched off. Cloudflare Web Analytics is not set up for sinelo.org.
 
 The legal basis is Article 6(1)(f) of the General Data Protection Regulation (GDPR). My legitimate interests are to keep the learning platform available and protect my server from direct access over the internet.
 
@@ -134,7 +140,11 @@ I use access controls to restrict the protected area to authorized users. This i
 
 Sign-in uses a one-time code: on Cloudflare's sign-in page you enter an email address, and Cloudflare sends you a code. In doing so, Cloudflare processes the email address you enter, the code and technical connection data. An access rule that I define determines who may sign in.
 
-[OFFEN] State the retention period of Cloudflare's access and security logs and confirm that Web Analytics and Bot Fight Mode are not enabled (check in the Cloudflare dashboard).
+According to Cloudflare, the access logs of Cloudflare Access are stored for 24 hours on the Free plan and for up to 180 days on other plans.
+
+[OFFEN] Check which Zero Trust plan I use (Cloudflare One, settings) and adjust the statement above accordingly.
+
+Cloudflare on the retention of Zero Trust logs: developers.cloudflare.com/cloudflare-one/insights/logs/#log-retention
 
 Cloudflare’s documentation on Access cookies: developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/
 
@@ -170,21 +180,23 @@ When you open a page, Sinelo reads previously saved values in order to display t
 
 ### Offline use and deleting stored data
 
-A service worker saves copies of pages and related files in your browser cache for offline use. This lets you open previously saved learning materials without an internet connection.
+Offline storage is off by default. It starts only when you click "Make available offline" at the bottom of a page. Your browser then sets up a service worker. It downloads all pages and files of the learning platform from sinelo.org into a cache in your browser, not only the page you have open. Afterwards it serves files from this cache first and from the network only if they are missing from the cache. Only files from sinelo.org are cached, never information that you enter. This lets you open previously saved learning materials without an internet connection.
 
-Offline storage starts automatically, without you selecting anything. As soon as you open a page over HTTPS and your browser supports service workers, Sinelo sets up a service worker after the page has loaded. During setup it downloads all pages and files of the learning platform from sinelo.org into a cache in your browser, not only the page you have open. Afterwards it serves files from this cache first and from the network only if they are missing from the cache. Only files from sinelo.org are cached, never information that you enter.
+Sinelo remembers your choice in your browser's local storage (an entry called "offline"). With "Delete offline storage" you remove the service worker and the cache again. If you visited Sinelo earlier, the page automatically cleans up an old service worker and its cache whenever you open it without having made that choice.
 
 When I publish a new version of the website, the service worker replaces the cache with the new version and deletes older Sinelo caches.
 
-[OFFEN] Determine and review the legal basis for the automatic pre-loading (storing and reading information in your browser): no choice by you is provided.
+Because the storage takes place at your express request, section 25(2), point 2, TDDDG applies to storing and reading this information.
 
-To remove your locally stored study data and offline files, clear the site data for **sinelo.org** in your browser settings. This also removes your study plan, exam date and Pomodoro settings from that browser.
+You can also remove locally stored study data and offline files by clearing the site data for **sinelo.org** in your browser settings. This also removes your study plan, exam date and Pomodoro settings from that browser.
 
 ### Email enquiries
 
 If you write to {{email}}, I use your email address, your message and any information you choose to include to reply to you. For general enquiries, the legal basis is Article 6(1)(f) GDPR. My legitimate interest is to respond to your request.
 
-[OFFEN] Name the mailbox provider and any email forwarding service used. Specify the actual retention period or deletion criterion for correspondence after an enquiry has been resolved.
+The address {{email}} is currently a forwarding address only. It has no mailbox of its own. Cloudflare Email Routing receives messages sent to this address and forwards them to a private mailbox of mine at WEB.DE. Cloudflare processes the message in the process, and afterwards it sits in my mailbox at WEB.DE.
+
+[OFFEN] Enter the actual retention period or deletion criterion for correspondence once a request has been dealt with, for example "I delete messages at the latest six months after the request is closed".
 
 ### Recipients and international data transfers
 
@@ -192,7 +204,7 @@ Cloudflare receives connection, access and diagnostic data to provide the servic
 
 Transfers to Cloudflare, Inc. that fall within the scope of the EU-US Data Privacy Framework are covered by the European Commission’s corresponding adequacy decision. For transfers where no adequacy decision applies, Cloudflare’s data processing terms provide for EU Standard Contractual Clauses and additional safeguards.
 
-[OFFEN] If the email provider or sign-in provider also processes data outside the European Economic Area, specify the recipients, destination countries, transfer mechanism and, where applicable, the safeguards available.
+Email forwarding and the Cloudflare Access sign-in also run through Cloudflare, so the same legal bases apply. The destination mailbox is with WEB.DE, a provider based in Germany. WEB.DE processes the messages that arrive there according to its own privacy information.
 
 Cloudflare’s privacy policy: www.cloudflare.com/privacypolicy/
 
