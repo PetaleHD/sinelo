@@ -15,6 +15,7 @@ seiten.py                 feste und freie Seiten als Markdown-Daten: Kopf, Varia
 editor/                   Web-Editor (Abschnitt „Editor“), Dienst sinelo-editor
 tokens.json               Design System „Lehrbuch Dunkelgrün“ (verbindlich)
 tools/tokens_css.py       erzeugt tokens.css aus tokens.json
+tools/pruefcode_lauf.py   führt alle pruefung.py aus (Council-Stufe 2), Zeitlimit je Artefakt (--zeitlimit, Standard 300 s)
 tools/logo_verkleinern.py verkleinert die Logos für das Web (reines Python, nur Skalieren; nicht mehr im Einsatz, seit das Logo als SVG vorliegt)
 tools/logo_svg_erzeugen.py erzeugt die Logo-SVGs aus den Messwerten (tools/logo_masse.py, logo_welle_*.json); braucht fontTools (nur dort)
 tools/symbol_png_erzeugen.py erzeugt die PNG-Symbole für das Manifest in reinem Python (kein Rasterizer)
@@ -45,6 +46,7 @@ und ohne `style`-Attribute aus (CSP-tauglich, siehe `dist/_headers`).
 ```
 python3 build.py          # schreibt dist/ (in .gitignore)
 python3 -m pytest -q      # Tests
+python3 tools/pruefcode_lauf.py   # alle pruefung.py: je Artefakt ok/FEHLER/OHNE, Exit-Code != 0 bei Fehlern
 python3 artefakte/regelungstechnik/pt1-sprungantwort/pruefung.py   # Council-Stufe 2 für das Artefakt
 ```
 
